@@ -45,7 +45,7 @@ The camera follows Mouli by itself (Settings can turn that off). If the browser 
 
 **Riding and boats.** Press E beside a horse or a basket boat to get on, E to get off. T calls your horse. On horseback, sprint gallops and light attack cuts from the saddle. **Water:** carry a pot or bucket to a well, tank or lake, press E to fill it, walk gently, and pour it into the great jars.
 
-Touch: drag the left side to walk (further to sprint), drag the right side to look, buttons for the rest.
+Touch: the left thumb walks from the bottom left corner (push further to run), the right thumb looks round, and sliding on an attack or shield button turns the view too. The small feet switch quiet walking on and off. The three dots hold the horse, lantern, stone, first person, free camera and full screen. The target button appears when enemies are near. The words on screen, such as Talk, can be tapped.
 
 ## Voices and languages
 Choose Telangana Telugu, English or no voices in the main menu or Settings. The written language is chosen separately, and both languages can be shown together. The voices are computer-made (see `docs/ASSET_CREDITS.md`).

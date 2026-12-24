@@ -60,3 +60,7 @@ world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 24/24 (
 The fights in `reign` and `places` are settled by the test itself, so their difficulty for a real player has not been judged. Not tested: real frame rate, real phones or controllers, Firefox, Safari, sound by ear.
 
 Voices: 76 new clips (38 lines in Telugu and English). None missing and their lengths fit the text; nobody has listened to them.
+
+## Phone controls laid out again, 24 December 2026
+
+touch 57/57 with simulated fingers on screens of 960x432, 844x390 and 667x375; checks 25/25; combat 24/24. Not tried on a real phone by us.

@@ -25,16 +25,16 @@ export class Input extends EventTarget {
     // only a release the player asked for (Esc) pauses the game; our own releases clear `had` first
     document.addEventListener('pointerlockchange', () => { if (this.locked) { this.had = true; if (!this.wantLock) this.unlock(); return; } if (this.had && this.wantLock) { this.had = false; this.clear(); this.dispatchEvent(new Event('unlock')); } });
     addEventListener('gamepadconnected', e => { this.dispatchEvent(new CustomEvent('pad', { detail: { on: true, id: e.gamepad.id } })); });
-    addEventListener('gamepaddisconnected', e => { this.#pads.delete(e.gamepad.index); this.clear(); this.device = 'keys'; this.dispatchEvent(new CustomEvent('pad', { detail: { on: false, id: e.gamepad.id } })); });
+    addEventListener('gamepaddisconnected', e => { this.#pads.delete(e.gamepad.index); this.clear(); this.device = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 'touch' : 'keys'; this.dispatchEvent(new CustomEvent('pad', { detail: { on: false, id: e.gamepad.id } })); });
   }
   get locked() { return document.pointerLockElement === this.canvas; }
   async lock() { // works out quickly whether this window allows mouse capture; if not, everything still works without it
-    if (this.noLock) return; setTimeout(() => { if (this.wantLock && !this.locked) this.noLock = true; }, 700);
+    if (this.noLock || this.device === 'touch') return; setTimeout(() => { if (this.wantLock && !this.locked) this.noLock = true; }, 700);
     try { await this.canvas.requestPointerLock?.(); } catch { this.noLock = true; }
   }
   unlock() { this.had = false; if (this.locked) document.exitPointerLock(); }
   clear() { this.#down.clear(); this.#held.clear(); this.#touchMove = { x: 0, y: 0 }; }
-  #dev(d) { if (this.device !== d) { this.device = d; this.dispatchEvent(new Event('device')); } }
+  #dev(d) { if (this.device !== d) { this.device = d; if (d === 'touch') { this.wantLock = false; if (this.locked) document.exitPointerLock(); } this.dispatchEvent(new Event('device')); } }
   #set(code, on) { if (on) this.#down.add(code); else this.#down.delete(code); for (const a of ACTIONS) if (this.s.keys[a] === code) this.press(a, on, 'k'); }
   press(a, on, src = 't') { const k = a + src; if (on) { if (!this.#held.has(k)) this.#pressed.add(a); this.#held.add(k); } else { if (this.#held.has(k)) this.#released.add(a); this.#held.delete(k); } }
   touch(kind, x, y) { this.#dev('touch'); if (kind === 'move') this.#touchMove = { x, y }; else { this.#touchLook.x += x; this.#touchLook.y += y; } }

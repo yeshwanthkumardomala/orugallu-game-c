@@ -11,7 +11,7 @@ const KIND = {
   dog: { gait: [[.52, .36, .7, .008], [.95, .62, 1.0, .02]], at: [1.7], r: .2, h: .6 }, cow: { gait: [[1.35, .27, .7, .012]], at: [], r: .55, h: 1.5 }, peacock: { gait: [[.42, .4, 0, .01]], at: [], r: .2, h: .8 }, myna: { r: .05, h: .2 },
 };
 const STEP = { bup_L: 0, fup_L: .25, bup_R: .5, fup_R: .75 }, TROT = { bup_L: 0, fup_R: 0, bup_R: .5, fup_L: .5 }, RUN = { bup_L: 0, bup_R: .12, fup_L: .45, fup_R: .57 };
-const W = { ride: { en: 'Ride', te: 'స్వారీ చేయి' }, pet: { en: 'Pet the dog', te: 'కుక్కను నిమురు' }, feed: { en: 'Greet the elephant', te: 'ఏనుగును పలకరించు' }, rideTip: { en: 'Move to ride, sprint to gallop. Interact to get down.', te: 'కదిలితే గుర్రం నడుస్తుంది, పరుగు నొక్కితే దౌడు. దిగడానికి E.' }, call: { en: 'Your horse is coming', te: 'నీ గుర్రం వస్తోంది' }, far: { en: 'Find a horse first', te: 'ముందు ఒక గుర్రాన్ని వెతుకు' } };
+const W = { ride: { en: 'Ride', te: 'స్వారీ చేయి' }, pet: { en: 'Pet the dog', te: 'కుక్కను నిమురు' }, feed: { en: 'Greet the elephant', te: 'ఏనుగును పలకరించు' }, rideTip: { touch: { en: 'Left thumb rides: push further to gallop. Tap the hand to get down.', te: 'ఎడమ బొటనవేలితో స్వారీ, దూరం లాగితే దౌడు. చేతి గుండీ నొక్కితే దిగుతావు.' }, en: 'Move to ride, sprint to gallop. Interact to get down.', te: 'కదిలితే గుర్రం నడుస్తుంది, పరుగు నొక్కితే దౌడు. దిగడానికి E.' }, call: { en: 'Your horse is coming', te: 'నీ గుర్రం వస్తోంది' }, far: { en: 'Find a horse first', te: 'ముందు ఒక గుర్రాన్ని వెతుకు' } };
 export { W as ANIMAL_WORDS };
 
 export class Beast {

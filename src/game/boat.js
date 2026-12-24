@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { AREA } from '../world/areas.js';
 import { t } from './content.js';
 
-const W = { board: { en: 'Board the basket boat', te: 'పుట్టి ఎక్కు' }, tip: { en: 'Move to push the boat along. Interact near a shore to step out.', te: 'కదిలితే పుట్టి సాగుతుంది. ఒడ్డు దగ్గర E నొక్కితే దిగుతావు.' }, far: { en: 'Bring the boat to a shore first', te: 'ముందు పుట్టిని ఒడ్డుకు చేర్చు' } };
+const W = { board: { en: 'Board the basket boat', te: 'పుట్టి ఎక్కు' }, tip: { touch: { en: 'Left thumb pushes the boat along. Tap the hand near a shore to step out.', te: 'ఎడమ బొటనవేలితో పుట్టిని నడుపు. ఒడ్డు దగ్గర చేతి గుండీ నొక్కితే దిగుతావు.' }, en: 'Move to push the boat along. Interact near a shore to step out.', te: 'కదిలితే పుట్టి సాగుతుంది. ఒడ్డు దగ్గర E నొక్కితే దిగుతావు.' }, far: { en: 'Bring the boat to a shore first', te: 'ముందు పుట్టిని ఒడ్డుకు చేర్చు' } };
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Boat {
   constructor(g, x, z) {
