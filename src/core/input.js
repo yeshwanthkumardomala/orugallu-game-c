@@ -1,7 +1,7 @@
 // Keyboard, mouse, gamepad and touch all end up as the same named actions.
 export const ACTIONS = ['light', 'heavy', 'block', 'dodge', 'jump', 'sprint', 'interact', 'swap', 'lock', 'aid', 'sneak', 'throw', 'pause', 'map', 'quest', 'bag', 'skills', 'pov', 'fly', 'lamp', 'full', 'confirm', 'back'];
-export const DEFAULT_KEYS = { light: 'Mouse0', heavy: 'KeyF', block: 'Mouse2', dodge: 'KeyC', jump: 'Space', sprint: 'ShiftLeft', interact: 'KeyE', swap: 'KeyQ', lock: 'KeyR', aid: 'KeyH', sneak: 'KeyX', throw: 'KeyG', skills: 'KeyK', pov: 'KeyV', fly: 'KeyP', lamp: 'KeyL', full: 'KeyB', pause: 'Escape', map: 'KeyM', quest: 'KeyJ', bag: 'KeyI', confirm: 'Enter', back: 'Backspace' };
-export const DEFAULT_PAD = { light: 2, heavy: 3, block: 4, dodge: 1, jump: 0, sprint: 10, interact: 5, swap: 12, lock: 6, aid: 13, sneak: 11, throw: 15, pause: 9, map: 8, skills: 14, pov: 16, fly: 97, lamp: 96, full: 95, quest: 99, bag: 98, confirm: 0, back: 1, charged: 7 };
+export const DEFAULT_KEYS = { light: 'Mouse0', heavy: 'KeyF', block: 'Mouse2', dodge: 'KeyC', jump: 'Space', sprint: 'ShiftLeft', interact: 'KeyE', swap: 'KeyQ', lock: 'KeyR', aid: 'KeyH', sneak: 'KeyX', throw: 'KeyG', skills: 'KeyK', pov: 'KeyV', fly: 'KeyP', lamp: 'KeyL', horse: 'KeyT', full: 'KeyB', pause: 'Escape', map: 'KeyM', quest: 'KeyJ', bag: 'KeyI', confirm: 'Enter', back: 'Backspace' };
+export const DEFAULT_PAD = { light: 2, heavy: 3, block: 4, dodge: 1, jump: 0, sprint: 10, interact: 5, swap: 12, lock: 6, aid: 13, sneak: 11, throw: 15, pause: 9, map: 8, skills: 14, pov: 16, fly: 97, lamp: 96, horse: 94, full: 95, quest: 99, bag: 98, confirm: 0, back: 1, charged: 7 };
 const XB = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'View', 9: 'Menu', 10: 'L3', 11: 'R3', 12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →' };
 const PS = { ...XB, 0: '✕', 1: '○', 2: '□', 3: '△', 4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options' };
 

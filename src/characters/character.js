@@ -83,6 +83,8 @@ export class Character {
   #touch(b) { if (!this.undo.some(u => u[0] === b)) this.undo.push([b, b.quaternion.clone(), b.position.clone()]); }
   #restore() { for (const [b, q, p] of this.undo) { b.quaternion.copy(q); b.position.copy(p); } this.undo.length = 0; }
 
+  /** astride: thighs forward and apart, shins hanging back */
+  sit(k = 1) { const B = this.bones[this.level]; for (const [s, x] of [['L', 1], ['R', -1]]) for (const [n, e] of [['thigh_', [-1.12, 0, .52 * x]], ['shin_', [1.02, 0, -.30 * x]], ['foot_', [.12, 0, 0]]]) { const b = B[n + s]; if (!b) continue; this.#touch(b); b.quaternion.slerp(SQ.setFromEuler(SE.set(...e)), k); } const h = B.hips; this.#touch(h); h.quaternion.slerp(SQ.identity(), k); }
   /** set the feet on uneven ground: ground(x, z) gives the height there */
   plant(ground, dt) {
     const B = this.bones[this.level], ry = this.root.position.y, F = {}, off = {}; this.root.updateWorldMatrix(true, false); B.hips.updateWorldMatrix(true, true); this.hipY ??= 0; this.footY ??= { L: 0, R: 0 }; let low = 0;
@@ -166,3 +168,4 @@ export class Character {
   }
   dispose() { if (this.rag) this.endRag?.(); this.root.removeFromParent(); this.mixers.forEach(m => m.stopAllAction()); }
 }
+const SQ = new THREE.Quaternion(), SE = new THREE.Euler();

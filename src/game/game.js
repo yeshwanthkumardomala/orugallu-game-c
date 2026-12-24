@@ -7,6 +7,7 @@ import { Fort } from '../world/fort.js';
 import { O, inCity } from '../world/plan.js';
 import { BOUNDS } from '../world/terrain.js';
 import { Player } from '../characters/player.js';
+import { Animals } from './animals.js';
 import { Fx } from './fx.js';
 import { Interact } from './interact.js';
 import { Rigid } from '../core/rigid.js';
@@ -22,7 +23,7 @@ export class Game {
     this.rigid = new Rigid(this); for (const [m, k] of this.world.movables) this.rigid.add(m, k);
     this.nav = new Nav(this.world.physics); this.fx = new Fx(this.world.scene); this.interact = new Interact(this);
     renderer.onCut = n => this.#lighten(n);
-    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = new Mission(this);
+    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = new Mission(this); this.animals = new Animals(this);
   }
   /** run something after so many seconds of play (stops while paused) */
   after(sec, fn) { (this.timers ??= []).push({ t: sec, fn }); }
@@ -30,7 +31,7 @@ export class Game {
   #lighten(n) {
     const W = this.world, R = this.renderer; if (n === 1) { if (R.bloom) R.bloom.enabled = false; W.q.grass = Math.floor(W.q.grass * .35); W.q.grassR = Math.min(W.q.grassR, 16); if (W.grassAt) W.grassAt.x = 1e9; W.q.treeNear = 10; W.q.lod = 4; }
     else if (n === 2) { W.q.templeNear = -1; W.q.people = 40; W.sunLive.shadow.mapSize.set(512, 512); W.sunLive.shadow.map?.dispose(); W.sunLive.shadow.map = null; }
-    else { const L = ['low', 'medium', 'high'], k = L.indexOf(this.settings.quality); if (k > 0) { this.settings.quality = L[k - 1]; saveSettings(this.settings); } }
+    else { const L = ['low', 'medium', 'high', 'ultra'], k = L.indexOf(this.settings.quality); if (k > 0) { this.settings.quality = L[k - 1]; saveSettings(this.settings); } }
     this.ui.toast(t('tuned'));
   }
   tips = { carry: () => `${this.input.label('light')} ${t('carryTip')}` };
@@ -155,7 +156,7 @@ export class Game {
     const cam = this.view.camera; this.world.sky.position.copy(cam.position); const focus = this.view.shot || this.view.fly || this.mode === 'title' ? cam.position : this.player.pos, indoor = this.world.indoor(focus);
     this.world.update(this.paused && this.mode === 'play' ? 0 : dt0, this.mode === 'title' ? this.titleFocus : !this.view.fly && this.player.pos.distanceTo(cam.position) < 30 ? this.player.pos : this.sceneFocus(cam), cam.position); this.fx.update(this.paused ? 0 : dt0, this.renderer.r.domElement.height);
     this.audio.listener(cam.position, Math.atan2(-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]) , indoor); this.audio.update(dt0);
-    this.renderer.render(indoor, Math.max(this.hurt, this.player.alive && this.player.hp < 28 ? .35 + .15 * Math.sin(this.clock * 5) : 0), Math.min(1, Math.max(0, this.fade)), dt0); this.ui.fade(this.renderer.composer ? 0 : this.fade); input.end();
+    this.renderer.day = this.world.day.exposure; this.renderer.render(indoor, Math.max(this.hurt, this.player.alive && this.player.hp < 28 ? .35 + .15 * Math.sin(this.clock * 5) : 0), Math.min(1, Math.max(0, this.fade)), dt0); this.ui.fade(this.renderer.composer ? 0 : this.fade); input.end();
   }
   sceneFocus(cam) { const v = this._sf ??= new THREE.Vector3(), d = this._sd ??= new THREE.Vector3(); cam.getWorldDirection(d); return v.copy(cam.position).addScaledVector(d, 9).setY(0); }
 
@@ -175,7 +176,7 @@ export class Game {
     for (const e of this.enemies) if (e.alive && e.state !== 'held' && this.player.state !== 'finish') { const dx = p.x - e.pos.x, dz = p.z - e.pos.z, d = Math.hypot(dx, dz), m = .74; if (d < m && d > .001 && Math.abs(p.y - e.pos.y) < 1.2) { this.world.physics.move(this.player, dx / d * (m - d) * .5, dz / d * (m - d) * .5); this.world.physics.move(e, -dx / d * (m - d) * .5, -dz / d * (m - d) * .5); } }
     if (this.enemies.some(e => e.gone)) this.enemies = this.enemies.filter(e => { if (e.gone) e.char.dispose(); return !e.gone; });
     if (this.timers?.length) { const L = this.timers; this.timers = []; for (const q of L) { q.t -= dt0; q.t <= 0 ? q.fn() : this.timers.push(q); } }
-    this.mission.update(dt); this.view.update(dt0, input);
+    this.mission.update(dt); this.animals.update(dt); this.view.update(dt0, input);
     if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length || this.enemies.some(e => e.alive && !e.ally && e.kind !== 'sparring' && e.dist(this.player) < 45) ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';
     this.ui.update(this, dt0);
   }

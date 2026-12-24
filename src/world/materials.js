@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 export const SUN_DIR = new THREE.Vector3(0.6998, 0.4067, 0.5874).normalize();
 export const time = { value: 0 };
+/** what the hour does to every surface: colour of the shade, how dark it is, the haze, the glow round the sun */
+export const LIGHT = { tint: { value: new THREE.Vector3(1, 1, 1) }, night: { value: 0 }, haze: { value: new THREE.Vector3(.545, .448, .337) }, glow: { value: 1 }, dusk: { value: 0 }, off: { value: 0 } };
 
 /* Sun light 0 holds buildings and trees (drawn once, then kept), light 1 holds people (drawn every frame).
    Stock three.js would treat them as two suns, so the shadow terms are multiplied here instead. */
@@ -33,6 +35,7 @@ export function installSunShadows() {
 }
 
 const TRIPLANAR = /* glsl */`
+uniform vec3 uTint; uniform float uNight;
 uniform sampler2D tD, tN; uniform float uScale, uBump; varying vec3 vWP, vWN;
 vec3 triW( vec3 n ) { vec3 w = pow( abs( n ), vec3( 5. ) ); return w / ( w.x + w.y + w.z ); }
 vec3 triD( vec3 p, vec3 w ) { return texture2D( tD, p.zy ).rgb * w.x + texture2D( tD, p.xz ).rgb * w.y + texture2D( tD, p.xy ).rgb * w.z; }
@@ -49,6 +52,7 @@ const BAKED = /* glsl */`
 { vec3 irr = vColor.rgb * vColor.rgb * 2.5; float l = max( dot( irr, vec3( .3, .5, .2 ) ), 1e-4 );
   irr *= pow( l, -.62 ) * .70;                       /* the eye opens up in the dark hall */
   irr += vec3( .30, .245, .18 ) * ( 1. - smoothstep( .0, .30, l ) );   /* lamplight and bounce that the bake leaves out */
+  irr *= uTint; irr += vec3( .10, .055, .022 ) * uNight * ( 1. - smoothstep( .0, .30, l ) );
   reflectedLight.indirectDiffuse = irr * diffuseColor.rgb;
   reflectedLight.indirectSpecular *= smoothstep( .0, .4, l ); }`;
 
@@ -56,7 +60,7 @@ export function bakedStone(d, n, { color = 0xffffff, rough = .85, scale = .5, bu
   const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, vertexColors: true, side: side ?? THREE.FrontSide }); m.shadowSide = THREE.DoubleSide; // roofs are thin shells, both faces must stop the sun
   if (uvd) { m.map = uvd; m.normalMap = uvn; m.normalScale.set(.9, .9); m.polygonOffset = true; m.polygonOffsetFactor = -1; }
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tD: { value: d }, tN: { value: n }, uScale: { value: scale }, uBump: { value: bump } });
+    Object.assign(s.uniforms, { tD: { value: d }, tN: { value: n }, uScale: { value: scale }, uBump: { value: bump }, uTint: LIGHT.tint, uNight: LIGHT.night });
     s.vertexShader = WORLD_VERT(s.vertexShader);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + TRIPLANAR)
       .replace('#include <color_fragment>', uvd ? /* glsl */`{ vec3 dw = triW( vWN ); float near = smoothstep( 6., 1., distance( cameraPosition, vWP ) ); diffuseColor.rgb *= mix( 1., triD( vWP * uScale * 5., dw ).g * 3.0, near * .5 ); }` : /* glsl */`

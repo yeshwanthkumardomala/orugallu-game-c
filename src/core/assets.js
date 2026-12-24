@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const MODELS = ['gods', 'gods_lo', 'temple', 'temple_lo', 'namaqualand_boulder_02_lo', 'rock_moss_set_01_lo', 'site', 'weapons', 'flora', 'anims', 'hero', 'soldier', 'soldier_1', 'noble', 'noble_1', 'elder', 'elder_1', 'woman', 'woman_1', 'raider1', 'raider1_1', 'raider2', 'raider2_1', 'champ', 'champ_1', 'bhima', 'bhima_1', 'youth', 'youth_1', 'woman2', 'woman2_1', 'woman3', 'woman3_1', 'mail', 'mail_1', 'levy', 'levy_1', 'trader', 'trader_1',
   'namaqualand_boulder_02', 'rock_moss_set_01', 'stone_fire_pit', 'brass_pot_01', 'brass_pot_02', 'brass_vase_03', 'planter_pot_clay', 'wicker_basket_01', 'wooden_bucket_01', 'dead_tree_trunk'];
-MODELS.push('fort', 'torana', 'torana_lo', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock', 'camp', 'bhadra'].map(n => 'city_' + n)); if (QUEEN) MODELS.push('rudrama', 'rudrama_1');
+MODELS.push('horse', 'elephant', 'dog', 'cow', 'myna', 'peacock'); MODELS.push('fort', 'torana', 'torana_lo', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock', 'camp', 'bhadra'].map(n => 'city_' + n)); if (QUEEN) MODELS.push('rudrama', 'rudrama_1');
 const TILES = ['rock_surface', 'red_dirt_mud_01', 'red_laterite_soil_stones', 'grass_ground', 'dry_ground_rocks', 'withered_grass', 'leaves_forest_ground', 'palm_bark', 'weathered_planks', 'thatch_roof_angled', 'clay_plaster', 'brown_leather', 'cotton_jersey', 'trim'];
 const SINGLE = ['leaf', 'plants', 'palm', 'sky'];
 const DATA = ['anims', 'temple', 'site', 'fort', 'torana', 'city']; TILES.push('torana');

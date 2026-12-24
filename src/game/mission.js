@@ -7,6 +7,8 @@ import { Npc } from './npc.js';
 import { Band } from './band.js';
 import { Arena, AT } from './arena.js';
 import { people, chatter, COURT } from './folk.js';
+import { Festival } from './festival.js';
+import { Water } from './water.js';
 import { City, CITY_CODEX, CITY_WORDS as CW } from './city.js';
 import { RAID } from '../world/terrain.js';
 import { O, BHADRA, HILLS, MATTE } from '../world/plan.js';
@@ -23,7 +25,7 @@ export const PLACES = {
 export class Mission {
   constructor(game) {
     this.g = game; this.i = 0; this.npc = {}; this.found = new Set(); this.codex = new Set(); this.lit = new Set(); this.stats = { time: 0, kills: 0, parries: 0 }; this.sub = []; this.marker = null; this.choices = {}; this.points = 0;
-    this.steps = this.#steps(); this.#people(); people(this, COURT); this.codexList = [...CODEX, ...CITY_CODEX]; this.city = new City(this); chatter(this); this.band = new Band(this, -11, 55.6, 2.6); this.#sideTasks(); this.#tracks();
+    this.steps = this.#steps(); this.#people(); people(this, COURT); this.codexList = [...CODEX, ...CITY_CODEX]; this.city = new City(this); this.festival = new Festival(this); this.water = new Water(this); chatter(this); this.band = new Band(this, -11, 55.6, 2.6); this.#sideTasks(); this.#tracks();
   }
 
   // ------------------------------------------------------------ everyone who is not fighting
@@ -188,7 +190,7 @@ export class Mission {
     const at = saved?.id ? this.steps.findIndex(q => q.id === saved.id) : i; this.i = at < 0 ? 1 : at; if (this.i > this.steps.findIndex(q => q.id === 'clues')) this.tracks.visible = true; this.enter(true);
   }
   /** the whole map lies open: camps wake, and a teacher of arms waits in each yard */
-  #open() { this.city.camps.on = true; this.arena ??= new Arena(this, -30, 52, 1.2); this.arena2 ??= new Arena(this, O.x - 52, O.z - 18, 1.57, 'teacher2'); }
+  #open() { this.city.camps.on = true; this.open = true; this.g.world.day.run = true; this.arena ??= new Arena(this, -30, 52, 1.2); this.arena2 ??= new Arena(this, O.x - 52, O.z - 18, 1.57, 'teacher2'); }
   /** free play, from the temple court or from the market street of the city */
   wander(at = 'temple') {
     const g = this.g; this.choices.champ = 'spare'; this.i = this.steps.length - 1; this.enter(true); g.world.lamps.forEach((l, k) => { this.lit.add(k); g.world.lightLamp(k); }); g.player.weapons = ['sword', 'spear', 'bow', 'fists'];
@@ -212,6 +214,6 @@ export class Mission {
   restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = 100; g.player.aid = Math.max(3, g.player.aid); this.enter(true); }
   get objective() { return STEPS[this.id] ?? STEPS[this.steps[this.i]?.id]; }
   subs() { if (this.id === 'free2') return this.city.goals().filter(q => q.n < q.of).slice(0, 3); return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
-  update(dt) { if (!this.finished) this.stats.time += dt; this.steps[this.i]?.update?.(dt); this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
+  update(dt) { if (!this.finished) this.stats.time += dt; this.steps[this.i]?.update?.(dt); this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
   pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), aid: this.g.player.aid }; }
 }

@@ -42,6 +42,31 @@ def shell(h,g,fn,off,mat,sub=1,smooth=1,uvs=None,sel=None,refold=None):
     if refold is not None:v=refold(v,n)
     ang=np.arctan2(v[:,0],v[:,2]);U=np.stack([ang*2.2,v[:,1]*5],1) if uvs is None else uvs(v)
     return Part(v,f,w,U,mat)
+def even_hem(D,y0,reach):
+    """the cloth is cut out of the body mesh along its triangles, which leaves teeth: pull the lower rim to one level line and smooth it round the leg"""
+    from collections import Counter,defaultdict
+    E=Counter();
+    for a,b,c in D.f:
+        for e in((a,b),(b,c),(c,a)):E[tuple(sorted(e))]+=1
+    key={};rep=np.arange(len(D.v)) # seams: points in the same place count as one
+    for i,p in enumerate(np.round(D.v,5)):rep[i]=key.setdefault(tuple(p),i)
+    E=Counter()
+    for a,b,c in rep[D.f]:
+        for e in((a,b),(b,c),(c,a)):E[tuple(sorted(e))]+=1
+    nb=defaultdict(set)
+    for (a,b),n in E.items():
+        if n==1 and max(D.v[a,1],D.v[b,1])<y0+reach:nb[a].add(b);nb[b].add(a)
+    R=list(nb);print('hem rim',len(R))
+    for _ in range(14):
+        q={i:np.mean([D.v[j] for j in nb[i]],0) for i in R}
+        for i in R:D.v[i]=D.v[i]*.45+q[i]*.55
+    lo=np.mean([D.v[i][1] for i in R]) if R else 0;a={i:np.arctan2(D.v[i][2],D.v[i][0]-np.sign(D.v[i][0])*.10) for i in R}
+    for i in R:D.v[i][1]=min(lo,y0+.03)+.010*np.sin(a[i]*3+1)
+    # rows just above the rim give way so that no cloth folds over it
+    rim=np.array([D.v[i] for i in R]);T=cKDTree(rim[:,[0,2]]) if len(R) else None
+    if T is not None:
+        m=np.where((D.v[:,1]<rim[:,1].mean()+.05)&~np.isin(rep,R))[0];D.v[m,1]=np.maximum(D.v[m,1],rim[:,1].mean()+.012+.6*np.maximum(D.v[m,1]-rim[:,1].mean(),0))
+    D.v[:]=D.v[rep]
 def bake_ao(P,rays=40,dist=.35):
     v=np.vstack([p.v for p in P]);f=[];o=0
     for p in P:f.append(p.f+o);o+=len(p.v)
@@ -97,7 +122,7 @@ def outfit(h,o):
     def foldleg(v,n):
         s=np.sign(v[:,0]+1e-9);cx=s*np.interp(v[:,1],[kn,ws],[abs(h.J['shin.L'][0]),abs(h.J['thigh.L'][0])]);a=np.arctan2(v[:,0]-cx,v[:,2]);k=SM(ws,kn,v[:,1]);amp=.004+.011*k;return v+n*(amp*np.sin(a*9+noise(v,9)*5+v[:,1]*6))[:,None]
     if not o.get('female') or o.get('kach'):
-        hem=kn-o.get('hem',.03);D=shell(h,'helper-tights',None,lambda v,n:.012+.040*SM(ws,hem,v[:,1])*(1+.25*noise(v,7)),'dhoti',1,3,sel=lambda c,q:(c[:,1]>hem)&(c[:,1]<ws+.02)&(np.abs(c[:,0])<.30),refold=foldleg);P.append(D)
+        hem=kn-o.get('hem',.03);D=shell(h,'helper-tights',None,lambda v,n:.012+.040*SM(ws,hem,v[:,1])*(1+.25*noise(v,7)),'dhoti',1,3,sel=lambda c,q:(c[:,1]>hem)&(c[:,1]<ws+.02)&(np.abs(c[:,0])<.30),refold=foldleg);even_hem(D,hem,.10);P.append(D)
         zf=lambda y:np.array([D.v[(np.abs(D.v[:,0])<.075)&(np.abs(D.v[:,1]-q)<.035),2].max() if ((np.abs(D.v[:,0])<.075)&(np.abs(D.v[:,1]-q)<.035)).any() else .1 for q in y])
         ny,nx=22,25;ys=np.linspace(ws-.045,hem-.05,ny);z0=zf(np.maximum(ys,kn+.05));z0=np.maximum.accumulate(np.convolve(np.pad(z0,3,'edge'),np.ones(7)/7,'valid'))[:ny];V=[];U=[];
         for i,y in enumerate(ys):

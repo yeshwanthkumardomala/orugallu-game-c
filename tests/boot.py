@@ -15,5 +15,5 @@ class S:
     def run(s,sec,fps=30,draw=False):
         """advance the game by simulated time; rendering is skipped unless asked, so tests run fast"""
         s.e(f'(()=>{{const R=G.renderer;R._r??=R.render;R.render={"R._r" if draw else "()=>{}"};for(let i=0;i<{int(sec*fps)};i++)G.frame(1/{fps});R.render=R._r;}})()')
-    def shot(s,path):s.e('G.frame(1/60)');s.g.screenshot(path=path,timeout=120000)
+    def shot(s,path):s.e('G.frame(1/60);(()=>{const g=G.renderer.r.getContext(),p=new Uint8Array(4);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,p)})()');s.g.screenshot(path=path,timeout=120000)
     def close(s):s.b.close();s.p.stop()

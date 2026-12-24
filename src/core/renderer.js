@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 export const PRESETS = {
@@ -10,6 +11,7 @@ export const PRESETS = {
   low: { tex: 512, view: 125, people: 42, temple: 'lo', templeNear: 0, dpr: 1, staticShadow: 2048, liveShadow: 512, trees: 70, treeNear: 16, bushes: 90, grass: 900, grassR: 16, post: false, msaa: 0, lod: 5, crowd: 6 },
   medium: { view: 165, people: 75, templeNear: 30, dpr: 1.35, staticShadow: 3072, liveShadow: 1024, trees: 110, treeNear: 34, bushes: 220, grass: 2600, grassR: 27, post: true, msaa: 2, lod: 11, crowd: 9 },
   high: { view: 230, people: 130, templeNear: 60, dpr: 1.5, staticShadow: 4096, liveShadow: 2048, trees: 150, treeNear: 55, bushes: 340, grass: 5200, grassR: 38, post: true, msaa: 2, lod: 16, crowd: 12 },
+  ultra: { view: 330, people: 190, templeNear: 120, dpr: 2, staticShadow: 8192, liveShadow: 2048, trees: 210, treeNear: 95, bushes: 480, grass: 9500, grassR: 50, post: true, msaa: 4, lod: 26, crowd: 12, ao: true },
 };
 export function recommendPreset() {
   const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
@@ -50,6 +52,7 @@ export class Renderer {
     if (this.q.post) {
       const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.q.msaa });
       this.composer = new EffectComposer(this.r, rt); this.composer.addPass(new RenderPass(scene, this.camera));
+      if (this.q.ao) { const a = this.gtao = new GTAOPass(scene, this.camera, 4, 4); a.updateGtaoMaterial({ radius: .55, distanceExponent: 1.4, thickness: 1.2, scale: 1.25, samples: 14 }); a.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 14 }); a.blendIntensity = .85; this.composer.addPass(a); }
       this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .22, .7, 1.05); this.composer.addPass(this.bloom);
       const g = structuredClone({ v: 0 }) && { ...GRADE, fragmentShader: GRADE.fragmentShader.replace('#include <tonemapping_pars_fragment>', '') };
       this.grade = new ShaderPass(g); this.grade.renderToScreen = true; this.composer.addPass(this.grade);
@@ -72,7 +75,7 @@ export class Renderer {
     if (Math.abs(n - this.scale) > .02) { this.scale = n; this.resize(); }
   }
   render(indoor, hurt, fade, dt) {
-    const target = 1.05 + indoor * 1.5; this.exposure += (target - this.exposure) * Math.min(1, dt * 1.6); this.r.toneMappingExposure = this.exposure;
+    const target = (1.05 + indoor * 1.5) * (this.day ?? 1); this.exposure += (target - this.exposure) * Math.min(1, dt * 1.6); this.r.toneMappingExposure = this.exposure;
     this.r.info.reset();
     if (this.composer) { const u = this.grade.uniforms; u.uHurt.value = hurt; u.uFade.value = fade; u.uTime.value = (u.uTime.value + dt) % 7; this.composer.render(dt); } else this.r.render(this.scene, this.camera);
   }
