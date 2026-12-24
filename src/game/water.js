@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { t } from './content.js';
 import { O, LAKE, LOTS, TANK } from '../world/plan.js';
 import { WELL } from '../world/terrain.js';
+import { AREA } from '../world/areas.js';
 
 const HOLDS = /bucket|pot|vase/, W = { fill: { en: 'Fill with water', te: 'నీళ్లు నింపు' }, pour: { en: 'Pour the water', te: 'నీళ్లు పోయి' }, done: { en: 'The jars are full', te: 'కాగులు నిండాయి' }, thanks: { en: 'Thank you, child', te: 'సల్లగుండు బిడ్డా' }, spill: { en: 'Walk gently: running spills the water', te: 'మెల్లగా నడువు: పరుగెడితే నీళ్లు ఒలుకుతాయి' }, goal: { en: 'Carry water to the jars', te: 'కాగులకు నీళ్లు మొయ్యి' }, douse: { en: 'Put out the fire', te: 'మంట ఆర్పు' } };
 export { W as WATER_WORDS };
@@ -10,9 +11,9 @@ const RED = { x: 6.2, z: 78.5 }, V = new THREE.Vector3();
 export class Water {
   constructor(m) {
     this.m = m; const g = this.g = m.g, w = g.world; this.count = 0; this.of = 3;
-    this.sources = [{ x: WELL[0], z: WELL[1], r: 9.2 }, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 5 }, { x: TANK.x + O.x, z: TANK.z + O.z, r: TANK.r + 4 }, ...LOTS.filter(l => l.k === 'well').map(l => ({ x: l.x + O.x, z: l.z + O.z, r: 4.2 }))];
+    this.sources = AREA ? [] : [{ x: WELL[0], z: WELL[1], r: 9.2 }, { x: LAKE.x, z: LAKE.z, r: LAKE.r + 5 }, { x: TANK.x + O.x, z: TANK.z + O.z, r: TANK.r + 4 }, ...LOTS.filter(l => l.k === 'well').map(l => ({ x: l.x + O.x, z: l.z + O.z, r: 4.2 }))];
     // three great jars by the village path, and another three at the city temple
-    this.jars = [[RED.x, RED.z], [O.x + 22, O.z + 24]].map(([x, z]) => { const G = new THREE.Group(), y = w.terrain.surface(x, z), clay = new THREE.MeshStandardMaterial({ color: 0x9a5030, roughness: .85, map: w.assets.tex.clay_plaster_d, normalMap: w.assets.tex.clay_plaster_n }), geo = new THREE.LatheGeometry([[0, 0], [.16, 0], [.30, .16], [.38, .40], [.34, .62], [.22, .76], [.19, .80], [.25, .86], [.24, .88], [.17, .82], [.19, .76], [.31, .60], [0, .55]].map(p => new THREE.Vector2(...p)), 28), tops = [];
+    this.jars = (AREA ? [] : [[RED.x, RED.z], [O.x + 22, O.z + 24]]).map(([x, z]) => { const G = new THREE.Group(), y = w.terrain.surface(x, z), clay = new THREE.MeshStandardMaterial({ color: 0x9a5030, roughness: .85, map: w.assets.tex.clay_plaster_d, normalMap: w.assets.tex.clay_plaster_n }), geo = new THREE.LatheGeometry([[0, 0], [.16, 0], [.30, .16], [.38, .40], [.34, .62], [.22, .76], [.19, .80], [.25, .86], [.24, .88], [.17, .82], [.19, .76], [.31, .60], [0, .55]].map(p => new THREE.Vector2(...p)), 28), tops = [];
       for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(geo, clay), a = i / 3 * 6.283 + .4, d = .48; q.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); q.castShadow = q.receiveShadow = true; G.add(q); const s = new THREE.Mesh(new THREE.CircleGeometry(.2, 20).rotateX(-Math.PI / 2), this.mat()); s.position.set(q.position.x, .74, q.position.z); s.visible = false; G.add(s); tops.push(s); w.physics.post(x + q.position.x, z + q.position.z, .34, y - 1, y + .86); }
       G.position.set(x, y, z); w.scene.add(G); return { x, z, tops, n: 0 }; });
   }
@@ -20,7 +21,7 @@ export class Water {
   /** what can be done with the vessel in hand, asked by the interaction list before "put down" */
   offer(o) {
     if (!HOLDS.test(o.kind)) return null; const g = this.g, p = g.player.pos;
-    if (!(o.water > 0)) { if (this.sources.some(s => Math.hypot(p.x - s.x, p.z - s.z) < s.r)) return { label: () => t(W.fill), fn: () => this.fill(o) }; return null; }
+    if (!(o.water > 0)) { if (AREA ? AREA.wet(p.x, p.z, 3) : this.sources.some(s => Math.hypot(p.x - s.x, p.z - s.z) < s.r)) return { label: () => t(W.fill), fn: () => this.fill(o) }; return null; }
     const j = this.jars.find(q => q.n < 3 && Math.hypot(p.x - q.x, p.z - q.z) < 2.4); if (j) return { label: () => t(W.pour), fn: () => this.pour(o, j) };
     const f = g.world.fires.find(q => q.size > .3 && q.m.visible && Math.hypot(q.x - p.x, q.z - p.z) < 2.2); if (f) return { label: () => t(W.douse), fn: () => { this.#tip(o); this.#splash(f.x, f.y + .3, f.z, 26); g.audio.hiss?.(f); f.m.visible = false; g.after(90, () => { f.m.visible = true; }); } }; return null;
   }

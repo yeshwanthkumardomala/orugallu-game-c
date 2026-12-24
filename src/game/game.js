@@ -4,6 +4,9 @@ import { Renderer } from '../core/renderer.js';
 import { View } from '../core/view.js';
 import { Nav } from '../core/nav.js';
 import { Fort } from '../world/fort.js';
+import { Country } from '../world/country.js';
+import { AREA } from '../world/areas.js';
+import { Visit } from './visit.js';
 import { O, inCity } from '../world/plan.js';
 import { BOUNDS } from '../world/terrain.js';
 import { Player } from '../characters/player.js';
@@ -19,11 +22,11 @@ import { saveGame, saveSettings } from '../core/save.js';
 export class Game {
   constructor({ assets, settings, input, audio, ui, renderer }) {
     Object.assign(this, { assets, settings, input, audio, ui, renderer }); this.enemies = []; this.claims = new Set(); this.skills = new Set(); this.loose = []; this.control = false; this.paused = true; this.slow = 0; this.fade = 1; this.fadeTo = 1; this.hurt = 0; this.mode = 'title'; this.clock = 0;
-    this.world = new Fort(assets, renderer.q); renderer.setScene(this.world.scene);
+    this.world = AREA ? new Country(assets, renderer.q) : new Fort(assets, renderer.q); renderer.setScene(this.world.scene);
     this.rigid = new Rigid(this); for (const [m, k] of this.world.movables) this.rigid.add(m, k);
     this.nav = new Nav(this.world.physics); this.fx = new Fx(this.world.scene); this.interact = new Interact(this);
     renderer.onCut = n => this.#lighten(n);
-    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = new Mission(this); this.animals = new Animals(this);
+    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = AREA ? new Visit(this) : new Mission(this); this.animals = new Animals(this, AREA?.animals);
   }
   /** run something after so many seconds of play (stops while paused) */
   after(sec, fn) { (this.timers ??= []).push({ t: sec, fn }); }
@@ -47,7 +50,7 @@ export class Game {
   /** leave the body and look around the whole place */
   flight(on) { const c = this.view.camera; if (on) { this.view.lock = null; this.view.fly = c.position.clone(); this.view.pitch = .1; this.control = false; this.player.v = 0; } else { this.view.fly = null; this.control = true; this.view.snap(this.view.yaw); } document.body.classList.toggle('flying', on); this.ui.toast(t(on ? 'flyOn' : 'flyOff'), on ? t('flyHelp') : '', 4500); }
   /** the whole site, no story and no fighting */
-  explore(at) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; this.mission.wander(at); this.input.lock(); }
+  explore(at, story) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; story ? this.mission.reign() : this.mission.wander(at); this.input.lock(); }
 
   // ------------------------------------------------------------ fighting
   nearestFoe(r) { let b = null, d = r; for (const e of this.enemies) if (e.alive && !e.ally && e.state !== 'yield' && e.dist(this.player) < d) { d = e.dist(this.player); b = e; } return b; }
@@ -116,19 +119,19 @@ export class Game {
     if (this.loose.some(o => o.life <= 0)) this.loose = this.loose.filter(o => { if (o.life <= 0) o.m.removeFromParent(); return o.life > 0; });
   }
 
-  surface(p) { if (inCity(p.x, p.z)) { const x = p.x - O.x; return p.y > .04 && (x < -238 || Math.abs(x) < 73) ? 'stone' : 'soil'; } if (p.y > .9 && Math.abs(p.x) < 18 && Math.abs(p.z) < 18 || Math.abs(p.x) < 13 && Math.abs(p.z - 42.5) < 8.6 || Math.hypot(p.x + 22, p.z - 40) < 2.6 || Math.abs(p.x) < 4.5 && Math.abs(p.z - 62) < 2.4) return 'stone'; return 'soil'; }
+  surface(p) { if (AREA) return p.y > this.world.terrain.surface(p.x, p.z) + .12 ? 'stone' : 'soil'; if (inCity(p.x, p.z)) { const x = p.x - O.x; return p.y > .04 && (x < -238 || Math.abs(x) < 73) ? 'stone' : 'soil'; } if (p.y > .9 && Math.abs(p.x) < 18 && Math.abs(p.z) < 18 || Math.abs(p.x) < 13 && Math.abs(p.z - 42.5) < 8.6 || Math.hypot(p.x + 22, p.z - 40) < 2.6 || Math.abs(p.x) < 4.5 && Math.abs(p.z - 62) < 2.4) return 'stone'; return 'soil'; }
 
   // ------------------------------------------------------------ dialogue and scenes
   talk(who, lines, done, actor) {
-    this.lastTalk = { who, actor, done }; const body = actor ?? this.mission.npc[who], p = this.player; this.talking = who; this.control = false; p.set('move'); p.v = 0; if (body) { p.yaw = p.aim = p.faceTo(body.pos); if (body.turn && actor) body.yaw = body.aim = body.faceTo(p.pos); }
+    this.lastTalk = { who, actor, done }; const body = actor ?? this.mission.npc[who], p = this.player; this.talking = who; this.control = false; p.set('move'); p.v = 0; if (body && body !== p) { p.yaw = p.aim = p.faceTo(body.pos); if (body.turn && actor) body.yaw = body.aim = body.faceTo(p.pos); }
     let i = -1; const A = new THREE.Vector3(), B = new THREE.Vector3();
     const show = () => {
       const l = lines[++i]; const quietAll = () => { if (body) body.char.speaking = false; p.char.speaking = false; }; quietAll(); if (!l) { this.audio.hush(); this.ui.dialogue(null); this.view.stop(); this.talking = null; this.control = true; this.view.snap(p.yaw + Math.PI); this.talkNext = null; this.view.camera.fov = 55; this.view.camera.updateProjectionMatrix(); done?.(); return; }
       this.ui.dialogue({ who: t(WHO[l.who]), text: this.ui.both(l), last: i === lines.length - 1, options: l.options });
-      const sp = l.who === 'malla' ? p : body, hushAt = d => this.after(d, () => { if (lines[i] === l && sp) sp.char.speaking = false; }); if (sp) { sp.char.speaking = true; sp.char.mood = l.mood ?? {}; } this.audio.hush();
+      const sp = l.who === 'malla' || l.who === 'rudrama' ? p : body, hushAt = d => this.after(d, () => { if (lines[i] === l && sp) sp.char.speaking = false; }); if (sp) { sp.char.speaking = true; sp.char.mood = l.mood ?? {}; } this.audio.hush();
       this.audio.say(l).then(d => { if (lines[i] !== l || !this.talking) return; if (!d) { hushAt(Math.min(7, 1 + t(l).length * .042)); return; } hushAt(d); if (!l.options && this.settings.auto !== false) this.after(d + .55, () => { if (lines[i] === l && this.talkNext === show && this.talking) show(); }); });
       if (l.options) { this.choosing = l.options; this.talkNext = null; } else this.talkNext = show; if (!body) return;
-      const own = l.who === 'malla', from = own ? body : p, to = own ? p : body, side = own ? -1 : 1; this.talking = own ? 'malla' : who;
+      const own = l.who === 'malla' || l.who === 'rudrama', from = own ? body : p, to = own ? p : body, side = own ? -1 : 1; this.talking = own ? 'malla' : who; if (body === p) return;
       this.view.play(60, (c, k, s) => { A.set(from.pos.x, from.pos.y + 1.62, from.pos.z); B.set(to.pos.x, to.pos.y + 1.52, to.pos.z); const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, rx = -dz / L * side, rz = dx / L * side; c.position.set(A.x - dx / L * .55 + rx * .62, A.y + .06, A.z - dz / L * .55 + rz * .62); c.position.x += Math.sin(s * .3) * .02; const tight = Math.max(0, L - 1.5) * .55; c.position.x += dx / L * tight; c.position.z += dz / L * tight; c.lookAt(B.x - rx * .10, B.y, B.z - rz * .10); if (c.fov !== 36) { c.fov = 36; c.updateProjectionMatrix(); } });
       if (own) p.char.play('talk2', .3); else p.char.play('idle', .3);
     };
@@ -180,5 +183,5 @@ export class Game {
     if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length || this.enemies.some(e => e.alive && !e.ally && e.kind !== 'sparring' && e.dist(this.player) < 45) ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';
     this.ui.update(this, dt0);
   }
-  #titleShot() { const c = this.view.camera, a = this.clock * .03; c.fov = 38; c.updateProjectionMatrix(); c.position.set(12 + Math.sin(a) * 4, 2.6 + Math.sin(a * 1.3) * .4, 33 + Math.cos(a) * 2); c.lookAt(-6.5, 3.1, 4); this.titleFocus ??= new THREE.Vector3(2, 0, 22); for (const n of Object.values(this.mission.npc)) n.char.update(1 / 60, c.position); this.player.char.update(1 / 60, c.position); }
+  #titleShot() { if (AREA) { const [x, z, y] = AREA.start, q = this.view.camera, h = this.world.terrain.surface(x, z); q.position.set(x - Math.sin(y) * 5, h + 3, z - Math.cos(y) * 5); q.lookAt(x + Math.sin(y) * 20, h + 2, z + Math.cos(y) * 20); this.titleFocus ??= new THREE.Vector3(x, 0, z); return; } const c = this.view.camera, a = this.clock * .03; c.fov = 38; c.updateProjectionMatrix(); c.position.set(12 + Math.sin(a) * 4, 2.6 + Math.sin(a * 1.3) * .4, 33 + Math.cos(a) * 2); c.lookAt(-6.5, 3.1, 4); this.titleFocus ??= new THREE.Vector3(2, 0, 22); for (const n of Object.values(this.mission.npc)) n.char.update(1 / 60, c.position); this.player.char.update(1 / 60, c.position); }
 }

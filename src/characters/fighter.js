@@ -1,4 +1,5 @@
 // Shared by the player and every opponent: movement, attacks with timed hit windows, guard, stagger, death.
+import { STEP } from '../core/physics.js';
 import * as THREE from 'three';
 import { Character } from './character.js';
 
@@ -90,7 +91,7 @@ export class Fighter {
     if (this.moodT > 0 && (this.moodT -= dt) <= 0) this.char.mood = this.calm ?? {};
     const ph = this.game.world.physics;
     if (this.push) { ph.move(this, this.push.x * dt, this.push.z * dt); this.push.x *= Math.exp(-dt * 7); this.push.z *= Math.exp(-dt * 7); if (Math.hypot(this.push.x, this.push.z) < .05) this.push = null; }
-    const g = ph.support(this.pos.x, this.pos.z, this.pos.y, this.grounded ? .42 : .12);
+    const g = ph.support(this.pos.x, this.pos.z, this.pos.y, this.grounded ? STEP : .12);
     if (this.vy > 0 || this.pos.y > g + (this.grounded ? .45 : .02)) { this.vy -= 17 * dt; this.pos.y += this.vy * dt; this.grounded = false; if (this.pos.y <= g && this.vy <= 0) { this.pos.y = g; const v = this.vy; this.vy = 0; this.grounded = true; this.landed?.(v); } }
     else { this.pos.y += (g - this.pos.y) * Math.min(1, dt * 16); this.vy = 0; this.grounded = true; }
   }

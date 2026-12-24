@@ -1,3 +1,3 @@
-import {TALK,NARR,BARK} from '/home/claude/ORUGALLU/src/game/content.js';import fs from 'fs';
+import {TALK,NARR,BARK,GUIDES,REIGN} from '/home/claude/ORUGALLU/src/game/content.js';import fs from 'fs';
 const o=[];const go=q=>{if(Array.isArray(q))q.forEach(go);else if(q&&typeof q==='object'){if(q.v)o.push({id:q.v,who:q.who,en:q.en,te:q.te});for(const k of['options','reply'])if(q[k])go(q[k])}};
-Object.values(TALK).forEach(go);Object.values(BARK).forEach(go);for(const[k,q]of Object.entries(NARR))o.push({id:k,who:'narr',en:q.en,te:q.te});fs.writeFileSync('/home/claude/voices/script.json',JSON.stringify(o));console.log(o.length,o.map(x=>x.id).join(' '));
+Object.values(TALK).forEach(go);Object.values(BARK).forEach(go);Object.values(GUIDES).forEach(q=>go(q.lines));for(const k of['n','council','clues','letter','warn','duel','yield','mason'])go(REIGN[k]);for(const[k,q]of Object.entries(NARR))o.push({id:k,who:'narr',en:q.en,te:q.te});fs.writeFileSync('/home/claude/voices/script.json',JSON.stringify(o));console.log(o.length,o.map(x=>x.id).join(' '));

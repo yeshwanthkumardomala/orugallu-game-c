@@ -82,3 +82,22 @@ Photographs studied, none copied into the game: Wikimedia Commons "Kakatiya Kala
 `src/world/real.js` holds the published latitude and longitude of every place, read from kakatiya.info, Wikipedia and Mapcarta. `docs/real-map.png` is drawn from it to scale. The game map keeps the true directions and cuts distances to one fifth; the fort is about 37% of its real width.
 
 Our reconstruction, not record: the small shrines on Padmakshi, at Siddhesvara and at Mattewada, the Bhadrakali shrine, the shape of the lake, the heights of the hills, the line of the mud banks and of the temple road, all houses and lanes, and the robber camps. Aggalayya Gutta is moved about 18 game metres to clear the village; the Jain carvings are not shown yet. No Kakatiya record of Nakkalagutta was found. Bhadrakali's founding is disputed.
+
+## Far places (December 2026)
+
+**Ramappa (Rudreshvara, Palampet).** Recorded: built by Recherla Rudra under Ganapatideva, inscription of 1213; faces east with the sanctum to the west; porches east, north and south; star-shaped platform about 42 by 38 m and nearly 2 m high; rosy sandstone walls with polished black dolerite pillars and brackets; tower of porous bricks lighter than water (about 0.9 g per cc); Nandi in his own hall to the east; Kateshvara and Kameshvara beside it; an inscription pillar of about 200 lines to the north-east; sand foundation about 3 m deep; walled court about 83 by 79 m; lake to the south-south-west with a bund closing a gap between hills. World Heritage Site since 2021.
+Ours: heights inside the hall are raised by a fifth so that the camera can move; the wall and tower ornament is a simplified reading of photographs; the bracket figures reuse four dancers and one guard; the gilded finial, the lamp pillar, the trough with the brick, and which parts were already ruined are choices. The game shows some buildings as ruins, as they stand today, although in the story's century they were whole. The local tradition that the temple is named after its builder Ramappa is a tradition; the mason you meet is invented.
+
+**Ghanpur (Kota Gullu).** Recorded: about 22 shrines in a double stone wall; a great shrine with porches; a second like it to the north; a hall of sixty pillars to the south; inscriptions of 1234 to 1235 naming Ganapati Reddy. Ours: exact places and sizes. The real porches carry madanikas, lions on elephants and a horse-headed lion; the game has simpler figures there and says so.
+
+**Laknavaram and Pakhal.** Recorded: Kakatiya tanks of about the 13th century; Laknavaram has hills round it and 13 islands; Pakhal was built by Jagadala Mummadi, son of a minister, under Ganapatideva (often dated 1213), and its undated inscription names a town founded beside it and a poet rewarded with land. Ours: the outline of both lakes, the places of islands, hills, sluices, fields and villages, and the wording and look of the slab. Laknavaram's hanging bridges are modern and left out.
+
+**Sluices.** Tall stone posts standing in the water with a plug on a rod are a known type in Deccan tanks. The model here is generic.
+
+## Rudrama Devi's story
+
+Recorded: co-regent about 1260, sole ruler by 1263; the name Rudradeva Maharaja; chiefs who stayed loyal, Prasaditya among them; a war with Mahadeva of Devagiri; a hall at the Svayambhu temple, and a figure of a warrior on a lion found in its ruins; death probably in November 1289.
+Disputed, and said so in the closing scene: Mahadeva's own records claim he spared her because she was a woman; the much later Pratapa-charitra claims a siege of 15 days and a great victory.
+Invented: the night, the spies, the letter, the cut wheel, the captain, the commander, the mason, and every spoken line.
+
+Sources read for this part: Wikipedia (Ramappa Temple, Kota Gullu, Laknavaram Lake, Pakhal Lake, Rudrama Devi), telangana360.com (Pakhal Lake), Telangana Today (Ganapuram Kota Gullu), indiawaterportal.org (Laknavaram).

@@ -1,7 +1,8 @@
 // Collision for walking characters: upright cylinders against boxes, posts, ramps and terrain.
 // (Rapier was evaluated; see docs/ARCHITECTURE_REFERENCE.md for why this lighter solver was chosen.)
 import { O } from '../world/plan.js';
-const CELL = 4, key = (i, j) => i * 4096 + j;
+import { AREA } from '../world/areas.js';
+export const STEP = AREA ? .53 : .42, CELL = 4, key = (i, j) => i * 4096 + j;
 
 export class Physics {
   constructor(terrain) { this.terrain = terrain; this.grid = new Map(); this.boxes = []; this.ramps = []; }
@@ -15,10 +16,13 @@ export class Physics {
   post(x, z, r, y0, y1, opts) { return this.box(x, z, r, r, y0, y1, { round: true, ...opts }); }
   ramp(x, z0, hw, len, y0, y1) { this.ramps.push({ x, z0, hw, len, y0, y1 }); }
 
+  /** water too deep to wade, on the maps that have any */
+  deep(x, z) { return !!AREA && AREA.depth(x, z, this.terrain) > .95; }
+
   near(x, z) { return this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || []; }
 
   /** highest thing to stand on that is not above y + step */
-  support(x, z, y, step = .42, r = .16) {
+  support(x, z, y, step = STEP, r = .16) {
     let h = this.terrain.height(x, z);
     for (const p of this.ramps) if (Math.abs(x - p.x) <= p.hw && z >= p.z0 - .3 && z <= p.z0 + p.len) { const t = Math.max(0, Math.min(1, (z - p.z0) / p.len)); h = Math.max(h, p.y1 + (p.y0 - p.y1) * t); }
     for (const b of this.near(x, z)) if (b.on && !b.camOnly && b.y1 <= y + step && b.y1 > h && Math.abs(x - b.x) < b.hx + r && Math.abs(z - b.z) < b.hz + r) h = b.y1;
@@ -26,12 +30,12 @@ export class Physics {
   }
 
   /** where someone set down at x, z would stand: the temple floors, a plinth, or the ground */
-  floor(x, z) { const temple = Math.abs(x) < 17.4 && Math.abs(z) < 17.4 || Math.abs(x - O.x) < 17.4 && Math.abs(z - O.z) < 17.4; return this.support(x, z, temple ? 2.05 : Math.max(.3, this.terrain.height(x, z)), .36, 0); }
+  floor(x, z) { if (AREA) { let y = this.terrain.height(x, z); for (const d of this.decks ?? []) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz) y = Math.max(y, d.y); return this.support(x, z, Math.max(y, .3), .36, 0); } const temple = Math.abs(x) < 17.4 && Math.abs(z) < 17.4 || Math.abs(x - O.x) < 17.4 && Math.abs(z - O.z) < 17.4; return this.support(x, z, temple ? 2.05 : Math.max(.3, this.terrain.height(x, z)), .36, 0); }
 
   #onRamp(x, z) { return this.ramps.some(p => Math.abs(x - p.x) <= p.hw && z >= p.z0 - .5 && z <= p.z0 + p.len + .2); }
 
   /** move a body {pos, radius, height}; slides along whatever it meets */
-  move(body, dx, dz, step = .42) {
+  move(body, dx, dz, step = STEP) {
     const p = body.pos, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .2)), r = body.radius;
     for (let s = 0; s < n; s++) {
       const ox = p.x, oz = p.z;
@@ -54,6 +58,7 @@ export class Physics {
       }
       // ground too steep to climb
       const t = this.terrain, h0 = t.height(ox, oz), h1 = t.height(p.x, p.z), run = Math.hypot(p.x - ox, p.z - oz);
+      if (AREA && this.deep(p.x, p.z) && p.y < AREA.level(p.x, p.z) + .1 && AREA.depth(p.x, p.z, t) > AREA.depth(ox, oz, t)) { p.x = ox; p.z = oz; continue; }
       if (h1 > p.y - .05 && h1 - h0 > run * 1.05 + .02 && t.slope(p.x, p.z) > .95) { p.x = ox; p.z = oz; }
     }
   }

@@ -26,6 +26,7 @@ Chapter one, "The King's Stone". A third-person historical adventure set at the 
 | Leap cut, side cut, sweep | Jump + light, dodge + light, dodge + heavy | the same |
 | Grab and throw in a fight | G | D-pad right |
 | Disarm | Perfect block, then heavy | the same |
+| Call your horse | T | Keyboard and touch only |
 | Lantern | L | Keyboard and touch only |
 | Full screen | B, or the button in the menus | Keyboard and touch only |
 | Shield bash, kick | Block + light, Block + heavy | the same |
@@ -36,7 +37,13 @@ Clay pots break when thrown. The sword goes to the hip after a few quiet seconds
 
 The camera follows Mouli by itself (Settings can turn that off). If the browser will not capture the mouse, just move it over the picture. **Explore freely** in the main menu opens the whole area with no mission.
 
-**Warangal Fort (preview)** in the main menu loads a second place, walked as Rudrama Devi. No story or fighting there yet.
+**One big land.** Anumakonda and Orugallu lie on one map, true directions, distances cut to a fifth. Free play has a running day of 24 minutes: dawn, noon, evening and a lamp-lit night with a festival. Hours can also be chosen on the map page.
+
+**Rudrama Devi's story**, "The King Called Rudradeva", starts from the main menu: one night in the city, a ride, and a gate to hold.
+
+**Far places.** Ramappa Temple and Lake, Ghanpur, Laknavaram and Pakhal are maps of their own. Travel from the main menu or the map page.
+
+**Riding and boats.** Press E beside a horse or a basket boat to get on, E to get off. T calls your horse. On horseback, sprint gallops and light attack cuts from the saddle. **Water:** carry a pot or bucket to a well, tank or lake, press E to fill it, walk gently, and pour it into the great jars.
 
 Touch: drag the left side to walk (further to sprint), drag the right side to look, buttons for the rest.
 
@@ -50,4 +57,4 @@ On a touch screen the game chooses the Phone setting by itself: smaller textures
 `src/core` engine parts, `src/world` place and materials, `src/characters` people and fighting, `src/game` story and rules, `src/ui` interface, `public/assets` packed models and textures, `tools` scripts that made every model, `tests` automatic play, `docs` research and design, `backup` the earlier 1289 game.
 
 ## Tests
-With `npm run dev` running on port 5173: `python3 tests/play.py` plays the whole chapter, `python3 tests/checks.py` runs the smaller checks, `python3 tests/physics.py` checks loose things, falling, climbing and the band, `python3 tests/fort.py` walks the fort, `python3 tests/touch.py` checks the phone layout (needs Python Playwright).
+With `npm run dev` running on port 5173: `python3 tests/play.py` plays the whole chapter, `python3 tests/checks.py` runs the smaller checks, `python3 tests/physics.py` checks loose things, falling, climbing and the band, `python3 tests/fort.py` walks the fort, `python3 tests/places.py` tests the four far places, `python3 tests/reign.py` goes through Rudrama Devi's story, `python3 tests/touch.py` checks the phone layout (needs Python Playwright).

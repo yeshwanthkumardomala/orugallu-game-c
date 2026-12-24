@@ -17,6 +17,8 @@ if(ok('animals'))for(const[c,r]of[['horse',.8],['elephant',.75],['dog',1],['cow'
 if(ok('gods')){await go(S+'gods.glb',D+'m/gods.glb',{ratio:n=>n==='linga'?.7:n==='ganesha'?.55:.34,err:.0012});await go(S+'gods.glb',D+'m/gods_lo.glb',{ratio:n=>n==='linga'?.25:n==='ganesha'?.15:.08,err:.004})}
 if(ok('lo')){await go(S+'temple.glb',D+'m/temple_lo.glb',{ratio:n=>/trim|sanctum/.test(n)?1:n==='granite'?.32:.35,err:.0025});for(const r of['namaqualand_boulder_02','rock_moss_set_01'])await go('tools/raw/env/'+r+'.glb',D+`m/${r}_lo.glb`,{ratio:.12,err:.02,tex:512})}
 if(ok('torana')){await go(S+'torana.glb',D+'m/torana.glb',{ratio:n=>n==='trimtor'?.42:n==='statue'?.8:1,err:.0012});await go(S+'torana.glb',D+'m/torana_lo.glb',{ratio:n=>n==='trimtor'?.05:n==='statue'?.12:.45,err:.004});fs.copyFileSync(S+'torana.json',D+'m/torana.json');for(const b of['d','n'])await sharp('assets_src/textures/torana_'+b+'.jpg').webp({quality:82}).toFile(D+`t/torana_${b}.webp`)}
+for(const c of['ramappa','ghanpur'])if(ok(c)){await go(S+c+'.glb',D+`m/${c}.glb`,{ratio:n=>/trim|sanctum|dark/.test(n)?1:.62,err:.0012});await go(S+c+'.glb',D+`m/${c}_lo.glb`,{ratio:n=>/trim|sanctum/.test(n)?1:.22,err:.004,tex:512});fs.copyFileSync(S+c+'.json',D+`m/${c}.json`)}
+if(ok('lake'))for(const c of['sluice','landing','coracle'])await go(S+c+'.glb',D+`m/${c}.glb`,{});
 if(ok('anims'))await go(S+'anims.glb',D+'m/anims.glb',{});
 if(ok('json')||ok('site')||ok('temple'))for(const j of['anims','temple','site','fort'])if(fs.existsSync(S+j+'.json'))fs.copyFileSync(S+j+'.json',D+`m/${j}.json`);
 if(ok('props'))for(const f of fs.readdirSync('tools/raw/env').filter(f=>f.endsWith('.glb')&&!f.startsWith('tree')))await go('tools/raw/env/'+f,D+'m/'+f,{tex:/boulder|moss/.test(f)?1024:512});

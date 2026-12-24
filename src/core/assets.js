@@ -1,6 +1,7 @@
 // Loads every model and texture once, reports real progress, and works both from a server and from the single-file build.
 import * as THREE from 'three';
 import { QUEEN } from './place.js';
+import { AREA } from '../world/areas.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -11,6 +12,12 @@ MODELS.push('horse', 'elephant', 'dog', 'cow', 'myna', 'peacock'); MODELS.push('
 const TILES = ['rock_surface', 'red_dirt_mud_01', 'red_laterite_soil_stones', 'grass_ground', 'dry_ground_rocks', 'withered_grass', 'leaves_forest_ground', 'palm_bark', 'weathered_planks', 'thatch_roof_angled', 'clay_plaster', 'brown_leather', 'cotton_jersey', 'trim'];
 const SINGLE = ['leaf', 'plants', 'palm', 'sky'];
 const DATA = ['anims', 'temple', 'site', 'fort', 'torana', 'city']; TILES.push('torana');
+
+if (AREA) { // a far place brings its own temple or lake, and leaves the city at home
+  const out = /^(temple|site|fort|torana|city_|gods)/; for (let i = MODELS.length - 1; i >= 0; i--) if (out.test(MODELS[i])) MODELS.splice(i, 1);
+  MODELS.push(...AREA.models.flatMap(n => [n, n + '_lo']), 'city_h1', 'city_h2', 'city_court', 'city_camp'); if (AREA.altars.length) MODELS.push('gods', 'gods_lo'); if (AREA.lake) MODELS.push('sluice', 'landing', 'coracle');
+  DATA.splice(0, DATA.length, 'anims', 'city', ...AREA.models); TILES.splice(TILES.indexOf('torana'), 1);
+}
 
 export async function bytes(path, onBytes) {
   const embedded = globalThis.__ASSETS__?.[path];

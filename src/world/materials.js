@@ -1,4 +1,5 @@
 // Shared look of the game: stone with light baked in Blender, wind-blown foliage, terrain blend, and the two-shadow sun.
+import { AREA } from './areas.js';
 import * as THREE from 'three';
 
 export const SUN_DIR = new THREE.Vector3(0.6998, 0.4067, 0.5874).normalize();
@@ -117,10 +118,10 @@ export function ground(T) {
         float big = texture2D( a, p * .0091 ).g * 2.2, mid = texture2D( b, p.yx * .021 + .4 ).g * 2.;
         vec3 dirt = two( a, p * .31 ) * 2.9, stones = mix( vec3( .21 ), two( b, p * .36 ) * 3.0, .5 ), rocks = two( r, p * .27 ) * 3.0, grass = mix( two( h, p * .30 ) * 3.4, two( c, p * .42 ) * 4.2, smoothstep( .75, 1.25, mid ) ), litter = two( l, p * .40 ) * 3.2;
         vec3 swept = mix( vec3( .23, .22, .20 ), texture2D( a, p * .12 ).rgb * 1.3, .55 ) * ( .93 + .07 * sin( ( p.x * .8 + p.y * .5 + texture2D( a, p * .05 ).g * 5. ) * 5. ) );
-        float yard = step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
+        float yard = ${AREA ? '0. * ' : ''}step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
         vec3 col = mix( mix( stones, rocks, smoothstep( .8, 1.2, big ) ), dirt, clamp( w.r * 1.2 + n - .2, 0., 1. ) ); col = mix( col, swept, yard * smoothstep( .55, 1.0, mid + .25 ) * .8 ); col = mix( col, col * vec3( 1.16, 1.06, .96 ), w.r );
         col = mix( col, grass * vec3( 1.18, 1.04, .62 ), gr * .85 ); col = mix( col, litter * vec3( 1.1, .92, .72 ), smoothstep( .3, .8, w.b + ( n - .3 ) ) * .8 );
-        { float lm = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, lm * mix( vec3( 1.62, 1.12, .74 ), vec3( 1.30, 1.16, .74 ), gr ), .82 ) * 1.32 * mix( vec3( .84, .80, .78 ), vec3( 1.14, 1.12, 1.06 ), clamp( big * .55 + mid * .25, 0., 1. ) ); } diffuseColor.rgb = col * mix( .85, 1.15, texture2D( b, p * .011 ).g * 2. );
+        { float lm = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, lm * mix( vec3( 1.62, 1.12, .74 ), vec3( 1.30, 1.16, .74 ), gr ), .82 ) * 1.32 * mix( vec3( .84, .80, .78 ), vec3( 1.14, 1.12, 1.06 ), clamp( big * .55 + mid * .25, 0., 1. ) ); } ${AREA ? `{ float g2 = gr * ( 1. - w.r ), sc = smoothstep( .42, .62, texture2D( a, p * .021 ).g + texture2D( a, p.yx * .073 ).g * .5 - .14 ) * smoothstep( 26., 90., length( vWP - cameraPosition ) ); float l2 = dot( col, vec3( .35, .45, .2 ) ); col = mix( col, l2 * mix( vec3( .78, .86, .40 ), vec3( .34, .43, .20 ), sc ), g2 * ${(.62 + AREA.lush).toFixed(2)} ); }` : ''} diffuseColor.rgb = col * mix( .85, 1.15, texture2D( b, p * .011 ).g * 2. );
         vec3 t1 = mix( texture2D( bn, p * .36 ).xyz, texture2D( an, p * .31 ).xyz, w.r ); t1 = mix( t1, texture2D( cn, p * .42 ).xyz, gr ) * 2. - 1.; gN = normalize( vWN + vec3( t1.x, 0., t1.y ) * .85 );`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( gN, 0. ) ).xyz );');
   };

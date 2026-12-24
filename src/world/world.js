@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { Terrain, BOUNDS, RAID, WELL, pathDist, noise, fbm, built, PATHS } from './terrain.js';
 import { inCity, O, LAKE, BHADRA, CAMPS, HILLS, SIDDHA, MATTE } from './plan.js';
 import { Physics } from '../core/physics.js';
+import { AREA } from './areas.js';
 import { bakedStone, foliage, ground, SUN_DIR, time, LIGHT } from './materials.js';
 import { Day } from './day.js';
 
 const rnd = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** small things that belong to the physics engine rather than to the scenery */
 export const LOOSE = /^(planter_pot_clay|brass_pot_0[12]|brass_vase_03|wicker_basket_01|wooden_bucket_01)$/;
+const NONE = { x: 0, z: 0, a: 0 };
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 
 /** compressed meshes store positions as small integers; expand before transforming them */
@@ -157,16 +159,16 @@ export class World {
     const r = rnd(1163), t = this.terrain, list = [], ph = this.physics;
     const ok = (x, z, d) => !list.some(q => Math.hypot(q.x - x, q.z - z) < d);
     const add = (x, z, k, s) => { const y = t.surface(x, z); list.push({ x, y: y - .1, z, k, s, a: r() * 6.28 }); ph.post(x, z, k ? .3 : .42 * s, y - 1, y + 5); };
-    for (const [x, z, s] of [[-52, 34, .6], [48, -52, .62], [44, 34, .55], [-50, -58, .58], [-92, 24, .6], [-150, 9, .5], [-112, -22, .55], [-182, -26, .6], [-196, 22, .55], [-226, -34, .6], [-222, 48, .58], [-134, 58, .62], [92, 24, .6], [30, 92, .62], [-28, -96, .6]]) add(x + O.x, z + O.z, 0, s);
-    {
+    if (!AREA) for (const [x, z, s] of [[-52, 34, .6], [48, -52, .62], [44, 34, .55], [-50, -58, .58], [-92, 24, .6], [-150, 9, .5], [-112, -22, .55], [-182, -26, .6], [-196, 22, .55], [-226, -34, .6], [-222, 48, .58], [-134, 58, .62], [92, 24, .6], [30, 92, .62], [-28, -96, .6]]) add(x + O.x, z + O.z, 0, s);
+    if (!AREA) {
     for (const [x, z, s] of [[-33, -27, .62], [32, 14, .58], [-36, 57, .6], [34, 56, .55], [-47, 46, .62], [-78, 48, .7], [-76, 26, .66], [-53, 24, .6], [27, 82, .62], [-26, 78, .62], [-22, 68, .55]]) add(x, z, 0, s);
     for (const [x, z] of [[-45, 58], [-47, 62], [9, 70], [-6, 88], [8, 92], [36, -20], [-36, -8], [36, 30], [-70, 60], [-80, 38], [-56, -4], [-44, -20]]) add(x, z, 1 + (r() * 3 | 0), .9 + r() * .25);
     }
-    const taken = (x, z) => inCity(x, z) ? built(x, z) || pathDist(x, z) < 6 : Math.abs(x) < 47 && z > -40 && z < 70 || pathDist(x, z) < 5 || Math.hypot(x + 64, z - 40) < 17 || Math.hypot(x + 59, z - 58) < 15 || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4 || Math.hypot(x - BHADRA.x, z - BHADRA.z) < 17 || Math.hypot(x - SIDDHA.x, z - SIDDHA.z) < 12 || Math.hypot(x - MATTE.x, z - MATTE.z) < 24 || HILLS.some(q => Math.hypot(x - q.x, z - q.z) < q.r * .8) || t.slope(x, z) > .75 || fbm(x * .03, z * .03 + 50) < .36, atCamp = (x, z, d) => CAMPS.some(c => Math.hypot(x - c.x, z - c.z) < d);
-    for (let i = 0; i < 16000 && list.length < this.q.trees * 4.5; i++) {
-      let x = BOUNDS.x0 - 12 + r() * (BOUNDS.x1 - BOUNDS.x0 + 24), z = BOUNDS.z0 - 12 + r() * (BOUNDS.z1 - BOUNDS.z0 + 24); if (i % 3) [x, z] = along(r, 46);
+    const taken = AREA ? (x, z) => pathDist(x, z) < 4.5 || AREA.wet(x, z, 2) || AREA.built(x, z, 4) || t.slope(x, z) > .75 || fbm(x * .03, z * .03 + 50) < AREA.open : (x, z) => inCity(x, z) ? built(x, z) || pathDist(x, z) < 6 : Math.abs(x) < 47 && z > -40 && z < 70 || pathDist(x, z) < 5 || Math.hypot(x + 64, z - 40) < 17 || Math.hypot(x + 59, z - 58) < 15 || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4 || Math.hypot(x - BHADRA.x, z - BHADRA.z) < 17 || Math.hypot(x - SIDDHA.x, z - SIDDHA.z) < 12 || Math.hypot(x - MATTE.x, z - MATTE.z) < 24 || HILLS.some(q => Math.hypot(x - q.x, z - q.z) < q.r * .8) || t.slope(x, z) > .75 || fbm(x * .03, z * .03 + 50) < .36, atCamp = (x, z, d) => CAMPS.some(c => Math.hypot(x - c.x, z - c.z) < d);
+    for (let i = 0; i < 16000 && list.length < this.q.trees * (AREA?.trees ?? 4.5); i++) {
+      let x = BOUNDS.x0 - 12 + r() * (BOUNDS.x1 - BOUNDS.x0 + 24), z = BOUNDS.z0 - 12 + r() * (BOUNDS.z1 - BOUNDS.z0 + 24); if (AREA ? i % 3 === 1 : i % 3) [x, z] = along(r, 46);
       if (taken(x, z) || atCamp(x, z, 15)) continue;
-      const palm = r() < .2; if (ok(x, z, palm ? 4 : 7.5)) add(x, z, palm ? 1 + (r() * 3 | 0) : 0, palm ? .8 + r() * .4 : .42 + r() * .3);
+      const palm = r() < (AREA?.palms ?? .2); if (ok(x, z, palm ? 4 : 7.5)) add(x, z, palm ? 1 + (r() * 3 | 0) : 0, palm ? .8 + r() * .4 : .42 + r() * .3);
     }
     this.treeList = list;
     const f = {}; this.assets.gltf.flora.scene.updateMatrixWorld(true); this.assets.gltf.flora.scene.traverse(o => { if (o.isMesh) (f[o.parent.name && /tree|palm/.test(o.parent.name) ? o.parent.name : o.name] ??= []).push(o); });
@@ -182,7 +184,7 @@ export class World {
     this.cards = cards;
     const inside = (x, z, m) => this.physics.boxes.some(b => b.y1 > .3 && Math.abs(x - b.x) < b.hx + m && Math.abs(z - b.z) < b.hz + m); // nothing grows through tents, walls or platforms
     const bm = foliage(T.plants, { sway: .05, tint: 0xb3b088 }); this.plantMat = bm;
-    const spots = []; for (let i = 0; i < 30000 && spots.length < this.q.bushes * 4; i++) { let x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (i % 4) [x, z] = along(r, 34); const wall = Math.abs(x) < 41 && z > -35 && z < 63; if (pathDist(x, z) < 3.2 || built(x, z) || wall && !(Math.min(40 - Math.abs(x), z + 34, 62 - z) < 2.4) || Math.hypot(x + 64, z - 40) < 11 || Math.hypot(x + 60, z - 49) < 9 || atCamp(x, z, 12) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 || Math.hypot(x - BHADRA.x, z - BHADRA.z) < 15 || Math.hypot(x - SIDDHA.x, z - SIDDHA.z) < 10 || Math.hypot(x - MATTE.x, z - MATTE.z) < 22 || Math.hypot(x - 16, z - 73) < 6 || Math.hypot(x + 58, z - 69) < 9 || fbm(x * .06 + 9, z * .06) < .42 || inside(x, z, 1.5)) continue; spots.push([x, z]); }
+    const spots = []; for (let i = 0; i < 30000 && spots.length < this.q.bushes * 4; i++) { let x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (AREA ? i % 4 === 1 : i % 4) [x, z] = along(r, 34); const wall = !AREA && Math.abs(x) < 41 && z > -35 && z < 63; if (pathDist(x, z) < 3.2 || built(x, z) || wall && !(Math.min(40 - Math.abs(x), z + 34, 62 - z) < 2.4) || Math.hypot(x + 64, z - 40) < 11 || Math.hypot(x + 60, z - 49) < 9 || atCamp(x, z, 12) || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1 || Math.hypot(x - BHADRA.x, z - BHADRA.z) < 15 || Math.hypot(x - SIDDHA.x, z - SIDDHA.z) < 10 || Math.hypot(x - MATTE.x, z - MATTE.z) < 22 || Math.hypot(x - 16, z - 73) < 6 || Math.hypot(x + 58, z - 69) < 9 || fbm(x * .06 + 9, z * .06) < .42 || inside(x, z, 1.5)) continue; spots.push([x, z]); }
     const cg = [0, 1, 2, 3].map(c => cards([c * .25 + .004, .254, c * .25 + .246, .497], 1.7, 1.7, -.04)), sq = new Map(); spots.forEach(([x, z], i) => { const k = `${i % 4},${Math.floor(x / 90)},${Math.floor(z / 90)}`; if (!sq.has(k)) sq.set(k, []); sq.get(k).push([x, z]); });
     for (const [k, L] of sq) { const im = new THREE.InstancedMesh(cg[+k[0]], bm, L.length); L.forEach(([x, z], i) => { const s = .7 + r() * .95; im.setMatrixAt(i, M.compose(P.set(x, t.surface(x, z), z), Q.setFromEuler(E.set(0, r() * 6.28, 0)), S.set(s, s, s))); }); im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; this.statics.push(im); this.scene.add(im); this.far.push([im, L[0][0], L[0][1], .8]); }
   }
@@ -198,9 +200,10 @@ export class World {
     const r = rnd(77), t = this.terrain, src = [], A = this.assets.gltf;
     const lo = []; for (const n of ['namaqualand_boulder_02', 'rock_moss_set_01']) for (const [q, out] of [['', src], ['_lo', lo]]) A[n + q].scene.traverse(o => { if (o.isMesh) { o.updateWorldMatrix(true, false); const g = floatGeometry(o.geometry).applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()); g.translate(-c.x, -b.min.y, -c.z); const s = b.getSize(new THREE.Vector3()); out.push({ g, m: o.material, r: (s.x + s.z) / 4, h: s.y, L: [] }); } });
     const add = (x, z, s, sink = .25) => { const near = this.q.crowd > 5 && s > .6 && (pathDist(x, z) < 13 || Math.hypot(x - RAID[0], z - RAID[1]) < 30); const k = src[(r() * src.length) | 0], y = t.surface(x, z); (near ? k : lo[src.indexOf(k)]).L.push([x, y - k.h * s * sink, z, s, r() * 6.28]); if (k.h * s > .7) this.physics.post(x, z, k.r * s * .82, y - 2, y + k.h * s * .74, { solid: true }); };
-    { for (const q of HILLS) for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = q.top + 5 + r() * (q.r - q.top - 6), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (pathDist(x, z) > 4) add(x, z, i < 20 ? 1.4 + r() * 3.4 : .5 + r() * .6, .3); }
+    if (AREA) { for (const q of AREA.rocky ?? []) for (let i = 0; i < q.n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * q.r, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (pathDist(x, z) > 3.5 && !AREA.built(x, z, 3)) add(x, z, i % 3 ? .3 + r() * .7 : 1.1 + r() * 2.6, .3); } for (let i = 0; i < 260; i++) { const x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (pathDist(x, z) > 3 && !AREA.wet(x, z) && !AREA.built(x, z, 3)) add(x, z, i % 6 ? .12 + r() * .3 : .8 + r() * 1.8); } }
+    else { for (const q of HILLS) for (let i = 0; i < 34; i++) { const a = r() * 6.28, d = q.top + 5 + r() * (q.r - q.top - 6), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (pathDist(x, z) > 4) add(x, z, i < 20 ? 1.4 + r() * 3.4 : .5 + r() * .6, .3); }
       for (let i = 0; i < 620; i++) { let x = BOUNDS.x0 + r() * (BOUNDS.x1 - BOUNDS.x0), z = BOUNDS.z0 + r() * (BOUNDS.z1 - BOUNDS.z0); if (i % 3) [x, z] = along(r, 40); if ((x > 95 || z > 112 || z < -104) && !built(x, z) && pathDist(x, z) > 4 && Math.hypot(x - LAKE.x, z - LAKE.z) > LAKE.r && Math.hypot(x - BHADRA.x, z - BHADRA.z) > 15 && Math.hypot(x - SIDDHA.x, z - SIDDHA.z) > 10 && Math.hypot(x - MATTE.x, z - MATTE.z) > 20 && !CAMPS.some(c => Math.hypot(x - c.x, z - c.z) < 11)) add(x, z, i < 170 ? .8 + r() * 2.4 : .12 + r() * .3); } }
-    {
+    if (!AREA) {
     const [rx, rz] = RAID;
     for (let i = 0; i < 34; i++) { const a = i / 34 * 6.28, d = 21 + r() * 5; const x = rx + Math.cos(a) * d, z = rz + Math.sin(a) * d; if (pathDist(x, z) > 5.5) add(x, z, 1.5 + r() * 2.2); }
     for (const [x, z, s] of [[-44, -6, 2.4], [-42, -16, 2.0], [-60, -20, 2.6], [-47, -34, 2.2], [-66, -36, 2.8], [-60, 4, 2.0], [-62, -8, 1.6], [-70, -14, 3.0], [54, 6, 3], [58, 30, 2.6], [52, -30, 3.2], [22, -50, 3], [-10, -52, 2.6], [-30, -56, 3], [48, 74, 2.4], [-88, 60, 2.8], [-94, 30, 3.2], [-92, 6, 3]]) { add(x, z, s); add(x + r() * 4 - 2, z + r() * 4 - 2, s * .5); add(x + r() * 5 - 2.5, z + r() * 5 - 2.5, s * .35); }
@@ -222,7 +225,7 @@ export class World {
     this.grassAt = { x: c.x, z: c.z }; const R = this.q.grassR, st = .82, t = this.terrain, N = [0, 0];
     for (let i = Math.floor((c.x - R) / st); i < (c.x + R) / st; i++) for (let j = Math.floor((c.z - R) / st); j < (c.z + R) / st; j++) {
       const a = noise(i * 7.3 + .5, j * 3.7 + .5), b = noise(i * 1.9 + 9.5, j * 5.1 + .5), x = (i + a) * st, z = (j + b) * st, d = Math.hypot(x - c.x, z - c.z); if (d > R) continue;
-      if (Math.abs(x) < 20 && Math.abs(z) < 20 || (built(x, z, 1) || Math.max(Math.abs(x - WELL[0]), Math.abs(z - WELL[1])) < 8.4 || Math.abs(x) < 13.3 && Math.abs(z - 42.5) < 9)) continue;
+      if (!AREA && Math.abs(x) < 20 && Math.abs(z) < 20 || (built(x, z, 1) || Math.max(Math.abs(x - WELL[0]), Math.abs(z - WELL[1])) < 8.4 || Math.abs(x) < 13.3 && Math.abs(z - 42.5) < 9)) continue;
       if (this.bare[Math.floor(z - BOUNDS.z0) * this.bareW + Math.floor(x - BOUNDS.x0)]) continue; const w = t.cover(x, z), k = (i * 13 + j * 7) & 1; if (w[1] < .18 + a * .75 || N[k] >= this.q.grass) continue;
       const s = (.6 + b * .7) * Math.min(1, (R - d) / 6 + .1); M.compose(P.set(x, t.surface(x, z), z), Q.setFromEuler(E.set(0, a * 9, 0)), S.set(s * 1.15, s * (.7 + w[1] * .7), s * 1.15)); this.grass[k].setMatrixAt(N[k]++, M);
     }
@@ -305,14 +308,14 @@ export class World {
   update(dt, focus, cam) {
     time.value += dt; this.day.update(dt);
     this.updateSun(focus);
-    if (this.temple) { const far = Math.hypot(cam.x, cam.z) > this.q.templeNear; this.temple.visible = !far || this.sunStatic.shadow.needsUpdate; this.templeLo.visible = far && !this.temple.visible; }
+    if (this.temple && this.templeLo) { const far = Math.hypot(cam.x, cam.z) > this.q.templeNear; this.temple.visible = !far || this.sunStatic.shadow.needsUpdate; this.templeLo.visible = far && !this.temple.visible; }
     if (!this.farAt || Math.hypot(cam.x - this.farAt.x, cam.z - this.farAt.z) > 5) { this.farAt = { x: cam.x, z: cam.z }; const R = this.q.view ?? 170; for (const f of this.far) f[0].visible = Math.hypot(cam.x - f[1], cam.z - f[2]) < R * f[3] + 30; }
     this.treeT = (this.treeT ?? 0) - dt; if (this.treeT <= 0) { this.treeT = .6; this._placeTrees(cam); }
     this._growGrass(focus); this._fly();
-    const home = focus.x < 200; this.motes.visible = home && this.indoor(focus) > 0;
+    const home = !AREA && focus.x < 200; this.motes.visible = home && this.indoor(focus) > 0;
     const fl = .85 + .15 * Math.sin(time.value * 11) * Math.sin(time.value * 7.3); const hx = home ? 0 : O.x, hz = home ? 0 : O.z; this.hallLights.forEach((l, i) => { l.position.x = [-7, 7, 0][i] + hx; l.position.z = [0, 0, -5][i] + hz; l.visible = Math.abs(focus.x - hx) < 26 && Math.abs(focus.z - hz) < 26; l.intensity = 14 * fl; });
-    let al = this.altars[0], ad = 1e9; for (const g of [...this.altars, ...this.altars2 ?? []]) { const d = Math.hypot(g.x - focus.x, g.z - focus.z); g.obj.visible = d < 34; if (d < ad) { ad = d; al = g; } }
-    this.altarLight.position.set(al.x + Math.sin(al.a) * 2.7 + Math.cos(al.a) * .3, this.assets.data.temple.F0 + 1.75, al.z + Math.cos(al.a) * 2.7 - Math.sin(al.a) * .3); this.altarLight.intensity = ad < 14 ? 12 * fl : 0;
+    let al = this.altars[0] ?? NONE, ad = 1e9; for (const g of [...this.altars, ...this.altars2 ?? []]) { const d = Math.hypot(g.x - focus.x, g.z - focus.z); g.obj.visible = d < 34; if (d < ad) { ad = d; al = g; } }
+    this.altarLight.position.set(al.x + Math.sin(al.a) * 2.7 + Math.cos(al.a) * .3, (al.y ?? this.assets.data.temple?.F0 ?? 0) + 1.75, al.z + Math.cos(al.a) * 2.7 - Math.sin(al.a) * .3); this.altarLight.intensity = ad < 14 ? 12 * fl : 0;
     let best = null, bd = 16 + this.day.night * 8; for (const f of this.fires) if (f.m.visible && f.size > .12) { const d = Math.hypot(f.x - focus.x, f.z - focus.z); if (d < bd) { bd = d; best = f; } }
     if (best) { this.fireLight.position.set(best.x, best.y + .6, best.z); this.fireLight.intensity = (best.size > .3 ? 16 : 5) * fl * (1 + this.day.night * .4); } else this.fireLight.intensity = 0;
   }

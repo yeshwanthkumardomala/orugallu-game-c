@@ -19,7 +19,8 @@ export class Player extends Fighter {
     // weapon away when there is no danger, out again the moment there is
     this.quietFor = g.inCombat || lock || ['attack', 'block', 'finish', 'hit', 'stagger'].includes(this.state) ? 0 : this.quietFor + dt; const away = !!this.carrying || this.quietFor > 3.2; if (away !== !!this.char.stowed) { this.char.stow(away); g.audio.draw(this.pos); }
     if (this.horse) { if (this.state !== 'ride') { if (['hit', 'act', 'move', 'block'].includes(this.state)) this.set('ride'); else this.horse.dismount(true); } }
-    if (this.state === 'ride' && this.horse) { const L = mag > .08 ? heading : this.yaw; this.horse.ride(dt, input, free, mag, L); this.speed = 0; this.char.playLow('idle', .2); if (!(this.horse?.cut > .1)) this.char.playUp('carry', .25); this.aim = this.yaw; this.finish(dt, null); if (this.horse) this.char.sit(this.horse.up); return; }
+    if (this.state === 'ride' && this.horse) { const L = mag > .08 ? heading : this.yaw; this.horse.ride(dt, input, free, mag, L); this.speed = 0; this.char.playLow('idle', .2); if (!(this.horse?.cut > .1)) this.char.playUp('carry', .25); this.aim = this.yaw; this.finish(dt, null); if (this.horse && this.horse.sits !== false) this.char.sit(this.horse.up); return; }
+    if (this.state === 'ride') this.set('move'); // set down by a journey or a fall
     if (free && input.hit('horse') && this.state === 'move') g.animals?.call();
     if (free) this.#actions(input, mag, heading, lock);
     switch (this.state) {

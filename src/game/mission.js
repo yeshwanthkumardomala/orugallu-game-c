@@ -1,7 +1,7 @@
 // Chapter one, "The King's Stone": an ordered list of steps, each able to set itself up from a saved checkpoint.
 import * as THREE from 'three';
 import { Character } from '../characters/character.js';
-import { Enemy } from '../characters/enemy.js';
+import { spawner } from './spawn.js';
 import { TALK, NARR, STEPS, SUBS, TIPS, CLUES, FINDS, CODEX, WHO, t } from './content.js';
 import { Npc } from './npc.js';
 import { Band } from './band.js';
@@ -12,6 +12,7 @@ import { Water } from './water.js';
 import { City, CITY_CODEX, CITY_WORDS as CW } from './city.js';
 import { RAID } from '../world/terrain.js';
 import { O, BHADRA, HILLS, MATTE } from '../world/plan.js';
+import { Reign } from './reign.js';
 import { QUEEN } from '../core/place.js';
 
 const STONE = { x: -22, z: 40 }, V = (x, y, z) => new THREE.Vector3(x, y, z), ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
@@ -61,10 +62,10 @@ export class Mission {
   learn(id) { if (this.codex.has(id)) return; this.codex.add(id); const c = this.codexList.find(q => q.id === id); this.g.audio.bell(null, 1.1, .12); this.g.ui.discover(c); }
 
   // ------------------------------------------------------------ the steps
-  get id() { return this.steps[this.i]?.id; }
+  get id() { return this.tale?.id ?? this.steps[this.i]?.id; }
   #steps() {
     const g = this.g, I = g.interact, talkTo = (id, who, lines, x, z) => I.add({ x, z, r: 2.4, label: () => `${t('talk')} ${t(WHO[who])}`, on: () => this.id === id && !this.busy, fn: () => { this.busy = true; g.talk(who, typeof lines === 'function' ? lines() : lines, () => { this.busy = false; this.next(); }); } });
-    const spawn = (k, x, z, o) => { const e = new Enemy(g, k, x, z, { ...o }); e.opts.damage *= g.settings.difficulty === 'story' ? .5 : g.settings.difficulty === 'hard' ? 1.4 : 1; const ease = Math.max(.45, 1 - (this.falls ?? 0) * .11); e.opts.damage *= ease; if (k === 'champion') e.hp = e.maxHp = e.maxHp * ease; /* each defeat makes the retry a little kinder */ e.opts.pace = g.settings.difficulty === 'story' ? 1.5 : g.settings.difficulty === 'hard' ? .7 : 1; g.enemies.push(e); return e; };
+    const spawn = spawner(this);
     this.spawn = spawn;
     talkTo('talkBhima', 'bhima', TALK.bhima1, -64.2, 38.6); talkTo('ramoju', 'ramoju', TALK.ramoju, -29.6, 16.1); talkTo('priest', 'priest', TALK.priest, -5.4, 22.2); talkTo('akka', 'akka', TALK.akka, 19.6, 37.2);
     talkTo('king', 'rudra', () => [...TALK.rudra.slice(0, 2), ...(this.choices.champ === 'kill' ? TALK.kingKilled : TALK.kingSpared), TALK.rudra[2]], STONE.x + 3.4, STONE.z + 1);
@@ -131,9 +132,10 @@ export class Mission {
     this.sub = [{ k: 'foes', n: 0, of: this.foes.length }, { k: 'horn', n: 0, of: 1 }]; g.ui.tip(t(warned ? TIPS.warned : TIPS.stealth), 8);
   }
 
-  strikeStone(e) { const g = this.g; this.stone -= 8; g.audio.clang({ x: STONE.x, z: STONE.z }, .6); g.fx.sparks(V((e.pos.x * .3 + STONE.x * .7), e.pos.y + 1.2, (e.pos.z * .3 + STONE.z * .7)), 10); g.ui.stone(this.stone); if (this.stone <= 0 && g.player.alive && !this.broken) { this.broken = true; g.control = false; g.input.wantLock = false; g.after(1, () => { g.fadeTo = .72; g.input.unlock(); g.ui.dead(true, true); }); } }
+  strikeStone(e) { if (this.tale) { this.tale.strike(e); return; } const g = this.g; this.stone -= 8; g.audio.clang({ x: STONE.x, z: STONE.z }, .6); g.fx.sparks(V((e.pos.x * .3 + STONE.x * .7), e.pos.y + 1.2, (e.pos.z * .3 + STONE.z * .7)), 10); g.ui.stone(this.stone); if (this.stone <= 0 && g.player.alive && !this.broken) { this.broken = true; g.control = false; g.input.wantLock = false; g.after(1, () => { g.fadeTo = .72; g.input.unlock(); g.ui.dead(true, true); }); } }
 
   yielded(f) {
+    if (this.tale) { this.tale.yielded(f); return; }
     const g = this.g, p = g.player; this.busy = true; g.view.lock = null; g.slowmo = .8;
     if (f.kind === 'spy') { g.after(.8, () => g.talk('spy', TALK.spy, () => { this.busy = false; const spare = this.choices.spy === 'spare'; f.gone = true; g.fade = .7; if (!spare) g.ui.toast(t(TIPS.warned), '', 5000); this.next(); }, f)); return; }
     this.foes.forEach(e => { if (e !== f && e.alive) { e.set('yield'); e.iframes = 1e9; e.char.play('beg', .3); } }); g.ui.boss(null);
@@ -196,8 +198,10 @@ export class Mission {
     const g = this.g; this.choices.champ = 'spare'; this.i = this.steps.length - 1; this.enter(true); g.world.lamps.forEach((l, k) => { this.lit.add(k); g.world.lightLamp(k); }); g.player.weapons = ['sword', 'spear', 'bow', 'fists'];
     this.go(at); g.ui.tip(t(QUEEN ? CW.tip : TIPS.wander), 9); g.after(11, () => g.ui.tip(t(AT.go), 8)); g.after(22, () => g.ui.tip(t(CW.ages), 12)); if (QUEEN) g.after(12, () => this.learn('rudrama'));
   }
+  /** Rudrama Devi's own story, played in the same city */
+  reign() { const g = this.g; this.wander('city'); g.timers = []; this.city.camps.on = false; this.tale = new Reign(this); this.tale.begin(); }
   /** set the player down at a known place */
-  go(at) { const g = this.g, [x, z, y] = PLACES[at].at; g.player.place(x, z, y); g.view.snap(y + Math.PI); g.fade = 1; g.fadeTo = 0; }
+  go(at) { const g = this.g, [x, z, y] = PLACES[at].at; g.player.horse?.dismount(true); g.player.place(x, z, y); g.view.snap(y + Math.PI); g.fade = 1; g.fadeTo = 0; }
   enter(place) {
     const s = this.steps[this.i], g = this.g; this.sub = []; this.marker = s.marker ?? null; this.event = null; this.busy = false;
     const late = this.i > this.steps.findIndex(q => q.id === 'free'); if (late && this.id !== 'king' && !this.npc.rudra) this.npc.soma.place(-27, 43, 1);
@@ -211,9 +215,9 @@ export class Mission {
     if (s.id === 'intro') { g.player.place(...this.steps[1].at); g.view.snap(this.steps[1].at[2] + Math.PI); }
   }
   /** after a defeat: clear the field and set the current step up again */
-  restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = 100; g.player.aid = Math.max(3, g.player.aid); this.enter(true); }
-  get objective() { return STEPS[this.id] ?? STEPS[this.steps[this.i]?.id]; }
-  subs() { if (this.id === 'free2') return this.city.goals().filter(q => q.n < q.of).slice(0, 3); return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
-  update(dt) { if (!this.finished) this.stats.time += dt; this.steps[this.i]?.update?.(dt); this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
+  restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.player.horse?.dismount(true); g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = 100; g.player.aid = Math.max(3, g.player.aid); if (this.tale) { this.tale.restart(); return; } this.enter(true); }
+  get objective() { if (this.tale) return this.tale.objective; return STEPS[this.id] ?? STEPS[this.steps[this.i]?.id]; }
+  subs() { if (this.tale) return this.tale.subs(); if (this.id === 'free2') return this.city.goals().filter(q => q.n < q.of).slice(0, 3); return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
+  update(dt) { if (!this.finished) this.stats.time += dt; if (this.tale) this.tale.update(dt); else this.steps[this.i]?.update?.(dt); if (this.tale) this.marker = this.tale.marker; this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
   pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), aid: this.g.player.aid }; }
 }

@@ -110,7 +110,7 @@ export class Animals {
       ['peacock', 30, -18, { range: 8 }], ['peacock', 160, 176, { range: 10 }], ['peacock', O.x + 40, O.z - 44, { range: 9 }], ['myna', 12, 57, 7], ['myna', -30, 30, 6], ['myna', O.x - 44, O.z - 40, 8], ['myna', O.x - 140, O.z + 5, 6], ['myna', 170, 226, 6], ['myna', 92, 170, 7]];
     (set ?? HOME).forEach(([k, x, z, o], i) => { if (few && !set && i % 2 && k !== 'horse' && k !== 'elephant') return; add(k === 'horse' ? new Horse(g, x, z, o ?? 0) : k === 'myna' ? new Flock(g, x, z, few ? 4 : o) : new Roamer(g, k, x, z, o)); });
   }
-  call() { const g = this.g, h = this.mine; if (!h || h.rider) { if (!h) g.ui.toast(t(W.far), '', 1800); return; } g.audio.whistle?.(); const p = g.player.pos, d = Math.hypot(h.pos.x - p.x, h.pos.z - p.z); if (d > 70) { for (let i = 0; i < 40; i++) { const a = R(0, 6.28), x = p.x + Math.cos(a) * 38, z = p.z + Math.sin(a) * 38; if (g.nav.free[g.nav.cell(x, z)] && g.nav.path({ x, z }, p, 9000)) { h.pos.set(x, g.world.physics.floor(x, z), z); break; } } } h.coming = true; h.eat = false; g.ui.toast(t(W.call), '', 1800); }
+  call() { const g = this.g, h = this.mine; if (g.player.horse && !h?.rider) return; if (!h || h.rider) { if (!h) g.ui.toast(t(W.far), '', 1800); return; } g.audio.whistle?.(); const p = g.player.pos, d = Math.hypot(h.pos.x - p.x, h.pos.z - p.z); if (d > 70) { for (let i = 0; i < 40; i++) { const a = R(0, 6.28), x = p.x + Math.cos(a) * 38, z = p.z + Math.sin(a) * 38; if (g.nav.free[g.nav.cell(x, z)] && g.nav.path({ x, z }, p, 9000)) { h.pos.set(x, g.world.physics.floor(x, z), z); break; } } } h.coming = true; h.eat = false; g.ui.toast(t(W.call), '', 1800); }
   update(dt) { for (const b of this.list) b.update(dt); }
 }
 void inCity;
