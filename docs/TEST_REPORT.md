@@ -1,4 +1,4 @@
-# Test report, version 3, 24 December 2026
+# Test report, version 4, 24 December 2026
 
 Tested in headless Chromium with **software graphics on a 2-core server**. Logic was tested by simulated time.
 
@@ -12,9 +12,18 @@ Tested in headless Chromium with **software graphics on a 2-core server**. Logic
 - Touch: joystick walking, attack button and camera drag with simulated touches at 844 x 390.
 - English and Telugu menus viewed in screenshots.
 
+- `tests/combat.py`: sword, spear, bow and bare hands take health from an opponent; the side health bar follows it; leap, side cut, sweep and grab connect; four opponent kinds fight back; the lantern, walking townspeople and spoken lines work. In the last full run one of 24 checks (heavy spear blow) failed because the opponent struck first; the blow landed in three separate traced runs, and the test now holds the opponent back.
+- `tests/city.py`: 13 of 13 in the big city: out through all four gates, corner walls, the climb up Ekashila, a courtyard house, passers-by, two practice rounds.
+- Training fight replayed with real mouse clicks at 144 steps a second: the partner's health fell 14 with every blow.
+
 ## Found and fixed
 | Problem | Fix |
 |---|---|
+| The first training partner refilled his health every frame, so blows seemed to do nothing | Removed; he now loses health and only recovers when beaten |
+| Running kept both hands on the chest (a fault of the recorded movement) | Arms drawn afresh, swinging opposite the legs |
+| Bushes and grass grew through tents | Nothing grows inside any solid shape |
+| Drums, pipes and straps sat at the wrong point of the body | Item origins corrected; straps fitted to each musician |
+| Daylight showed through the joints of the court wall | Solid core added |
 | Raiders' blows gave an invalid health value, so Mouli could not die | Damage setup corrected |
 | Instant retry after defeat opened the pause menu | Late mouse-release event ignored |
 | Raiders' tents and cage were buried | Ground levelled there |

@@ -71,3 +71,8 @@ Photographs studied, none copied into the game: Wikimedia Commons "Kakatiya Kala
 - Rudrama Devi's gold crown, arm guards and belt are imagined.
 - The speech is modern Telangana Telugu, chosen for today's players. People of 1163 spoke an older Telugu.
 - The lantern with a metal frame is a game convenience; open oil lamps were the usual light.
+
+## The big city
+- **From the record:** a stone ring with four gates and a moat; four roads from the gates to the Svayambhu temple in the middle; quarters (vadas) by craft; water tanks inside; the single rock, Ekashila, beside a tank in the southern part ([Warangal Fort](https://en.wikipedia.org/wiki/Warangal_Fort), [state textbook, chapter 14](https://cdn1.byjus.com/wp-content/uploads/2020/01/AP-Board-Class-7-Social-Science-Chapter-14.pdf)).
+- **Shortened:** the ring is 480 m across instead of about 1,210 m, and eight-sided instead of round.
+- **Our reconstruction:** the exact place of each quarter, the lanes, all houses, workshops, wells, the steps and shrine on the rock. The outer earth wall (about 2.4 km across) is not shown.

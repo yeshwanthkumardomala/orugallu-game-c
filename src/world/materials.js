@@ -125,7 +125,7 @@ export function ground(T) {
 
 /* Skin, cloth and metal on people. uAmb dims the sky light when they step into the hall. */
 export function person(src, name, T, amb, tint, pov = { value: 0 }, headIx = [5, 4], model = '') {
-  const look = name === 'quilt' && model === 'mail' ? 'mail' : name === 'quilt' && model === 'trader' ? 'coat' : model === 'woman3' && (name === 'dhoti' || name === 'pallu') ? 'butta' : '';
+  const look = name === 'quilt' && model === 'mail' ? 'mail' : name === 'quilt' && model === 'trader' ? 'coat' : model === 'woman3' && (name === 'dhoti' || name === 'pallu') ? 'butta' : name === 'skin' && model === 'hero' ? 'fit' : '';
   const m = new THREE.MeshStandardMaterial({ color: src.color.clone(), map: src.map, normalMap: src.normalMap, roughness: .85, vertexColors: name !== 'skin' && name !== 'eye' });
   if (tint) m.color.set(tint);
   const cloth = ['dhoti', 'sash', 'shawl', 'pallu', 'blouse', 'turban', 'quilt'].includes(name);
@@ -139,17 +139,23 @@ export function person(src, name, T, amb, tint, pov = { value: 0 }, headIx = [5,
   const detail = cloth ? T.cotton_jersey_n : name === 'leather' ? T.brown_leather_n : null;
   m.onBeforeCompile = s => {
     s.uniforms.uAmb = amb; s.uniforms.uSun = { value: SUN_DIR }; s.uniforms.uPov = pov;
+    if (look === 'fit') s.uniforms.uFit = m.userData.fit ??= { value: new THREE.Vector4(0, 0, 0, 1) };
     if (detail) s.uniforms.tDet = { value: detail };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying float vHead;').replace('#include <begin_vertex>', `#include <begin_vertex>\n vOP = position;
       #ifdef USE_SKINNING
         vHead = 0.; for ( int i = 0; i < 4; i ++ ) if ( abs( skinIndex[ i ] - ${headIx[0]}. ) < .5 || abs( skinIndex[ i ] - ${headIx[1]}. ) < .5 ) vHead += skinWeight[ i ];
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uAmb; uniform sampler2D tDet; uniform float uPov; varying float vHead; varying vec3 vOP;`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if ( uPov > .5 && vHead > .35 ) discard;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uAmb; uniform sampler2D tDet; uniform float uPov; varying float vHead; varying vec3 vOP;${look === 'fit' ? `
+      uniform vec4 uFit;
+      // the lines between the muscles of the belly and under the chest
+      float cutline( vec3 p ) { float x = abs( p.x ), b = smoothstep( 1.03, 1.08, p.y ) * ( 1. - smoothstep( 1.285, 1.31, p.y ) ), w = .012, g = exp( - x * x / ( w * w * .8 ) ) * .8; for ( int i = 0; i < 3; i ++ ) { float y = p.y - ( 1.118 + float( i ) * .058 ) - x * .10; g = max( g, exp( - y * y / ( w * w * .45 ) ) * ( 1. - smoothstep( .055, .085, x ) ) * .75 ); } g = max( g, exp( - pow( ( x - .083 - ( p.y - 1.15 ) * .12 ) / w, 2. ) ) * .7 ); g *= b; float c = p.y - 1.305 - pow( max( x - .02, 0. ) / .13, 2. ) * .035; return max( g, exp( - c * c / ( w * w * .9 ) ) * smoothstep( .012, .04, x ) * ( 1. - smoothstep( .13, .17, x ) ) * .85 ); }` : ''}`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if ( uPov > .5 && vHead > .35 ) discard;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (detail ? `
-        { vec3 q = vOP * ${name === 'leather' ? '7.' : '16.'}; vec3 dn = texture2D( tDet, vec2( q.x + q.z, q.y ) ).xyz * 2. - 1.; normal = normalize( normal + ( dn.x * vec3( 1., 0., 0. ) + dn.y * vec3( 0., 1., 0. ) ) * .5 ); }` : '') + (look === 'mail' ? `
+        { vec3 q = vOP * ${name === 'leather' ? '7.' : '16.'}; vec3 dn = texture2D( tDet, vec2( q.x + q.z, q.y ) ).xyz * 2. - 1.; normal = normalize( normal + ( dn.x * vec3( 1., 0., 0. ) + dn.y * vec3( 0., 1., 0. ) ) * .5 ); }` : '') + (look === 'fit' ? `
+        if ( fp.z > -.01 && fp.y > 1.02 && fp.y < 1.46 && abs( fp.x ) < .22 ) { const float e = .004; float h = cutline( fp ); normal = normalize( normal + vec3( cutline( fp + vec3( e, 0., 0. ) ) - h, cutline( fp + vec3( 0., e, 0. ) ) - h, 0. ) * 1.1 ); }` : '') + (look === 'mail' ? `
         { vec2 g = vec2( atan( vOP.x, vOP.z ) * .16, vOP.y ) * 58.; g.x += .5 * mod( floor( g.y ), 2. ); vec2 f = fract( g ) - .5; float k = 1. - smoothstep( .35, .9, fwidth( vOP.y * 58. ) ); normal = normalize( normal + vec3( f.x, f.y, 0. ) * 1.5 * k ); }` : ''))
       .replace('#include <color_fragment>', '#include <color_fragment>' + (look === 'mail' ? `
-        { vec2 g = vec2( atan( vOP.x, vOP.z ) * .16, vOP.y ) * 58.; g.x += .5 * mod( floor( g.y ), 2. ); vec2 f = fract( g ) - .5; float k = 1. - smoothstep( .35, .9, fwidth( vOP.y * 58. ) ), r = abs( length( f ) - .36 ); diffuseColor.rgb *= mix( .5, mix( .12, 1., 1. - smoothstep( .07, .16, r ) ), k ); }` : look === 'coat' || look === 'butta' ? `
+        { vec2 g = vec2( atan( vOP.x, vOP.z ) * .16, vOP.y ) * 58.; g.x += .5 * mod( floor( g.y ), 2. ); vec2 f = fract( g ) - .5; float k = 1. - smoothstep( .35, .9, fwidth( vOP.y * 58. ) ), r = abs( length( f ) - .36 ); diffuseColor.rgb *= mix( .5, mix( .12, 1., 1. - smoothstep( .07, .16, r ) ), k ); }` : look === 'fit' ? `
+        vec3 fp = ( vOP - uFit.xyz ) * uFit.w; if ( fp.z > -.01 && fp.y > 1.02 && fp.y < 1.46 && abs( fp.x ) < .22 ) { diffuseColor.rgb *= 1. - .34 * cutline( fp ); }` : look === 'coat' || look === 'butta' ? `
         { vec2 g = vec2( ${look === 'coat' ? 'atan( vOP.x, vOP.z ) * .17' : 'vOP.x + vOP.z * .6'}, vOP.y ) * ${look === 'coat' ? '16.' : '13.'}; g.x += .5 * mod( floor( g.y ), 2. ); vec2 f = abs( fract( g ) - .5 ); float w = fwidth( vOP.y * 13. ) * 1.2, d = min( f.x * 1.5 + f.y, f.x + f.y * 1.5 ) - .13; float o = ( 1. - smoothstep( -w, w, d ) ) * ( 1. - smoothstep( .35, .9, w ) );
           ${look === 'coat' ? 'o = max( o, max( smoothstep( .012, .008, abs( abs( vOP.x ) - .014 ) ) * step( 0., vOP.z ), 0. ) );' : ''} diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .62, .40, .13 ), o * .8 ); }` : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -157,6 +163,6 @@ export function person(src, name, T, amb, tint, pov = { value: 0 }, headIx = [5,
         ${name === 'skin' ? 'reflectedLight.directDiffuse += diffuseColor.rgb * directLight.color * vec3( .05, .015, .008 ) * smoothstep( -.5, .3, dot( normal, directLight.direction ) );' : ''}
         ${cloth ? 'float rimv = pow( 1. - max( dot( normal, geometryViewDir ), 0. ), 3. ); reflectedLight.indirectDiffuse += diffuseColor.rgb * rimv * .35 * uAmb;' : ''}`);
   };
-  m.customProgramCacheKey = () => 'person' + (cloth ? 'c' + look : name);
+  m.customProgramCacheKey = () => 'person' + (cloth ? 'c' + look : name + look);
   return m;
 }

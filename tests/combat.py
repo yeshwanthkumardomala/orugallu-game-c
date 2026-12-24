@@ -9,7 +9,7 @@ def pic(n):
 def press(a,t=.08,after=.05):s.e(f"G.input.press('{a}',true,'t')");s.run(t);s.e(f"G.input.press('{a}',false,'t')");s.run(after)
 def foe(kind,d=2.4,still=True):
     s.e("for(const e of G.enemies){G.release(e);e.char.dispose()};G.enemies.length=0;G.free=false;G.player.hp=100;G.player.stamina=100;G.player.place(-36,50,Math.PI/2);G.view.snap(-Math.PI/2)");s.e(f"globalThis.E=G.mission.spawn('{kind}',{-36+d},50,{{yaw:-Math.PI/2}});0")
-    if still:s.e("E.opts={...E.opts,guard:0};E.alert(G.player.pos);0")
+    if still:s.e("E.opts={...E.opts,guard:0};E.cool=9;E.alert(G.player.pos);0")
     s.run(.3)
 def hp():return s.e("[E.hp,E.maxHp]")
 def swing(keys,n=1):

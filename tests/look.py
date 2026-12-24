@@ -16,6 +16,10 @@ if W=='band':
     for i,p in enumerate(P):
         for j,a in enumerate((.0,.9)):
             y=p[5]+a;cam((p[2]+math.sin(y)*2.7,p[3]+1.35,p[4]+math.cos(y)*2.7),(p[2],p[3]+1.0,p[4]));s.e("G.player.place(%f,%f,0)"%(p[2]+math.sin(y)*5,p[4]+math.cos(y)*5));s.run(.2+.13*i);pic(f'b{i}{j}')
+if W=='front':
+    s.e("G.player.place(-36,50,0);G.player.char.stow(true);0");s.run(.5)
+    for i,(a,d) in enumerate(((0,3.4),(.8,3.4),(2.4,3.4),(.15,1.7))):
+        import math;cam((-36+math.sin(a)*d,1.45,50+math.cos(a)*d),(-36,1.0 if i<3 else 1.4,50));pic(f'q{i}')
 if W=='moves':
     s.e("G.player.place(-36,50,0)");cam((-33.2,1.4,52.6),(-36,1,50.3),38);C=sys.argv[2:]
     for i,c in enumerate(C):

@@ -268,7 +268,7 @@ def build(name,mix,height,tone,o):
 R=lambda c,a,s,**k:{M+'caucasian-male-young':c,M+'african-male-young':a,M+'asian-male-young':s,**{M+x:y for x,y in k.items()}}
 MU,AV='universal-male-young-maxmuscle-averageweight','universal-male-young-averagemuscle-maxweight'
 SPEC={
- 'hero':(R(.5,.22,.28,**{MU:.8}),1.80,(138,92,64),dict(bun='top',mous=1,baldric=1,hem=.10,tilak=1,stubble=.35,neck=1)),
+ 'hero':({**R(.5,.22,.28,**{MU:1.72,'universal-male-young-maxmuscle-minweight':.12,'proportions/male-young-maxmuscle-averageweight-idealproportions':1.0}),'neck/neck-scale-horiz-incr':.45,'chin/chin-width-incr':.25},1.82,(138,92,64),dict(bun='top',mous=1,baldric=1,hem=.10,tilak=1,stubble=.35,neck=1)),
  'soldier':(R(.3,.42,.28,**{MU:.65,AV:.12}),1.77,(116,76,52),dict(vest=1,turban=1,mous=1,beard=.004,stubble=.8,hem=.0,jewel=1,neck=.5)),
  'noble':({**R(.62,.13,.25,**{MU:.35,AV:.3})},1.75,(158,108,78),dict(shawl=1,turban=1,mous=1,hem=.30,stubble=.2,neck=1.3,tilak=1)),
  'elder':({M+'caucasian-male-old':.55,M+'african-male-old':.45,M+'universal-male-old-averagemuscle-maxweight':.12},1.70,(140,95,68),dict(shawl=1,hem=.34,beard=.05,bun='top',hair=[165,160,150],ash=1,brow=.7,stubble=.5,hairt=.010,neck=.9)),

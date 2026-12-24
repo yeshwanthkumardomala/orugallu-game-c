@@ -19,7 +19,7 @@ export class Character {
       const o = SkeletonUtils.clone(g.scene); o.visible = i === 0;
       o.traverse(m => {
         if (!m.isMesh) return; const name = m.material.name || m.name;
-        m.material = person(m.material, name, assets.tex, this.amb, opts.tint?.[name], this.pov, ['head', 'neck'].map(n => m.skeleton ? m.skeleton.bones.findIndex(b => b.name === n) : 99), opts.model); m.material.userData.part = name; m.castShadow = !(name === 'eye'); m.receiveShadow = true; m.frustumCulled = false;
+        m.material = person(m.material, name, assets.tex, this.amb, opts.tint?.[name], this.pov, ['head', 'neck'].map(n => m.skeleton ? m.skeleton.bones.findIndex(b => b.name === n) : 99), opts.model); m.material.userData.part = name; if (name === 'skin' && opts.model === 'hero') { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; m.material.userData.fit = { value: new THREE.Vector4((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2, 1.80 / (b.max.y - b.min.y)) }; } m.castShadow = !(name === 'eye'); m.receiveShadow = true; m.frustumCulled = false;
         if (opts.hide?.includes(name)) m.visible = false;
       });
       this.root.add(o); return o;
