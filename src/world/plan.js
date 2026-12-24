@@ -16,6 +16,8 @@ export const HILLS = [{ ...at('padmakshi'), id: 'padmakshi', r: 46, h: 19, top: 
 export const SIDDHA = at('siddhesvara'), MATTE = at('mattewada');
 /** the mud banks that joined the hills into the first fort; the line between them is our guess */
 export const BANKS = [[[HILLS[0].x + 30, HILLS[0].z - 24], [HILLS[1].x - 14, HILLS[1].z + 12]], [[HILLS[0].x + 20, HILLS[0].z + 34], [-104, 206], [SIDDHA.x - 18, 208], [SIDDHA.x + 26, 200]]];
+/** the village on the road south of the temple: [house, x, z, turn]. Its people and houses are ours */
+export const VILLAGE = AREA ? [] : [['h1', -14, 97, Math.PI / 2], ['h2', 19, 106, -Math.PI / 2], ['h1', -16, 112, Math.PI / 2], ['h1', 14, 121, -Math.PI / 2], ['court', -32, 104, Math.PI / 2], ['well', 9.5, 94, 0]];
 /** where trouble gathers: the raiders' old camp, robbers on the road, and bands round the lake and the city */
 export const CAMPS = AREA ? AREA.camps : [{ id: 'raid', x: -64, z: -62 }, { id: 'road', x: 262, z: 390 }, { id: 'lake', x: LAKE.x + 76, z: LAKE.z + 62 }, { id: 'north', x: O.x + 34, z: O.z - 324 }, { id: 'east', x: O.x + 324, z: O.z + 30 }, { id: 'grain', x: O.x - 156, z: O.z + 168 }];
 /** how far out a place is, measured in rings: 240 is the inner face of the stone wall, 259 to 302 the moat */

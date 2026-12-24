@@ -67,11 +67,20 @@ export class City {
   goals() {
     const c = this.m.codex, n = TORANAS.filter(q => c.has(q.id)).length; return [{ k: 'camps', n: this.camps.done, of: CAMPS.length, label: t(W.camps) }, { k: 'g', n, of: 4, label: t(W.gates) }, { k: 'w', n: +c.has('wall'), of: 1, label: t(W.wall) }, { k: 'p', n: +c.has('svayambhu'), of: 1, label: t(W.pray) }, { k: 'r', n: +c.has('rock'), of: 1, label: t(W.rock) }, { k: 'h', n: +c.has('house'), of: 1, label: t(W.home) }, { k: 'b', n: +c.has('bhadra'), of: 1, label: t(W.lake) }, { k: 'j', n: this.m.water?.count ?? 0, of: 3, label: t(WATER_WORDS.goal) }, { k: 'o', n: OLD.filter(q => c.has(q.id)).length, of: OLD.length, label: t(W.old) }];
   }
-  /** whatever is still undone and lies closest */
-  next(p) {
-    const c = this.m.codex, at = (x, z, y = 0) => ({ x: x + O.x, z: z + O.z, y }), L = TORANAS.filter(q => !c.has(q.id)).map(q => ({ x: q.x, z: q.z, y: 0 })); if (!c.has('wall')) L.push(at(-238.5, 29)); if (!c.has('svayambhu')) L.push(at(-8, 0, 2)); if (!c.has('rock')) L.push(at(TANK.x, TANK.z + 34)); if (!c.has('house')) L.push(near({ x: p.x - O.x, z: p.z - O.z }, LOTS.filter(l => l.k === 'court').map(l => ({ x: l.x, z: l.z })))); if (!c.has('house')) { const h = L.pop(); L.push(at(h.x, h.z)); } if (!c.has('bhadra')) L.push({ x: BHADRA.x, z: BHADRA.z + 3 }); for (const q of OLD) if (!c.has(q.id)) L.push({ x: q.x, z: q.z, y: this.g.world.terrain.surface(q.x, q.z) }); for (const q of this.camps.open) L.push({ x: q.x, z: q.z, foe: true });
-    return near(p, L) ?? null;
+  /** where a goal can be met: the places still undone */
+  places(k, p) {
+    const c = this.m.codex, at = (x, z, y = 0) => ({ x: x + O.x, z: z + O.z, y }), S = this.g.world.terrain;
+    switch (k) {
+      case 'camps': return this.camps.open.map(q => ({ x: q.x, z: q.z, foe: true })); case 'g': return TORANAS.filter(q => !c.has(q.id)).map(q => ({ x: q.x, z: q.z, y: 0 })); case 'w': return [at(-238.5, 29)]; case 'p': return [at(-8, 0, 2)]; case 'r': return [at(TANK.x, TANK.z + 34)];
+      case 'h': { const h = near({ x: p.x - O.x, z: p.z - O.z }, LOTS.filter(l => l.k === 'court').map(l => ({ x: l.x, z: l.z }))); return [at(h.x, h.z)]; } case 'b': return [{ x: BHADRA.x, z: BHADRA.z + 3 }]; case 'o': return OLD.filter(q => !c.has(q.id)).map(q => ({ x: q.x, z: q.z, y: S.surface(q.x, q.z) })); case 'j': return this.m.water?.jars.filter(j => j.n < 3).map(j => ({ x: j.x, z: j.z })) ?? [];
+    } return [];
   }
+  /** the goal being followed; the player may choose another on the list. Otherwise the nearest peaceful one */
+  track(p) {
+    const L = this.goals().filter(q => q.n < q.of), old = L.find(q => q.k === this.m.track); if (old && (this.places(old.k, p).length || old.k !== 'camps')) return old.k; let best = null, bd = 1e9;
+    for (const q of L) { const t0 = near(p, this.places(q.k, p)); if (!t0) continue; const d = Math.hypot(t0.x - p.x, t0.z - p.z) * (q.k === 'camps' ? 3 : q.k === 'j' ? 1.6 : 1); if (d < bd) { bd = d; best = q.k; } } this.m.track = best; return best;
+  }
+  next(p) { const k = this.track(p); return k ? near(p, this.places(k, p)) ?? null : null; }
   update(dt) {
     const m = this.m, p = this.g.player.pos, x = p.x - O.x, z = p.z - O.z; this.band.update();
     if (Math.hypot(p.x - LAKE.x, p.z - LAKE.z) < LAKE.r + 14) m.learn('lake'); for (const q of OLD) if (Math.hypot(p.x - q.x, p.z - q.z) < 13) m.learn(q.id);

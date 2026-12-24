@@ -27,7 +27,7 @@ try {
   const game = new Game({ assets, settings, input, audio, ui, renderer }); ui.game = game;
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.start(), { passive: true });
   input.addEventListener('unlock', () => { if (game.mode === 'play' && !game.paused && !game.inScene) game.pause(true); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game.pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { game.save(true); game.pause(true); } }); addEventListener('pagehide', () => game.save(true));
   game.title(); game.frame(1 / 60); ui.loading(1); ui.open('main');
   if (sessionStorage.getItem('orugallu.go')) { const go = sessionStorage.getItem('orugallu.go'); sessionStorage.removeItem('orugallu.go'); ui.go(go); }
   if (q.has('test')) globalThis.G = game; // used by tests/play.py

@@ -112,7 +112,7 @@ export class Character {
     const e = this.expr, m = this.mood, go = (k, v, r) => { e[k] += (v - e[k]) * Math.min(1, dt * r); };
     this.blinkT -= dt; if (this.blinkT < -.13) this.blinkT = this.dead ? 1e9 : 1.6 + Math.random() * 3.6;
     go('blink', this.dead ? .85 : this.blinkT < 0 ? 1 : m.blink ?? 0, 34);
-    if (this.speaking) { this.syl = (this.syl ?? 0) - dt; if (this.syl <= 0) { this.syl = .075 + Math.random() * .11; const r = Math.random(); this.vis = r < .22 ? [.05, .1, 0] : r < .55 ? [.45 + Math.random() * .45, .15, 0] : r < .78 ? [.2, 0, .8] : [.25, .7, 0]; if (Math.random() < .1) this.lift = .7; } this.lift = Math.max(0, (this.lift ?? 0) - dt * 1.4); }
+    if (this.speaking) { this.syl = (this.syl ?? 0) - dt; if (this.syl <= 0) { this.syl = .075 + Math.random() * .11; const r = Math.random(); this.vis = r < .22 ? [.05, .1, 0] : r < .55 ? [.26 + Math.random() * .3, .15, 0] : r < .78 ? [.2, 0, .8] : [.25, .7, 0]; if (Math.random() < .1) this.lift = .7; } this.lift = Math.max(0, (this.lift ?? 0) - dt * 1.4); }
     const v = this.speaking ? this.vis : [m.open ?? 0, m.wide ?? 0, 0]; go('open', v[0], 17); go('wide', v[1], 15); go('round', v[2], 15); go('frown', m.frown ?? 0, 7); go('brows', Math.max(m.brows ?? 0, this.speaking ? this.lift : 0), 8);
     for (const f of this.faces[this.level]) for (const k in e) { const i = f.morphTargetDictionary?.[k]; if (i !== undefined) f.morphTargetInfluences[i] = e[k]; }
   }

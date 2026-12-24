@@ -64,3 +64,11 @@ Voices: 76 new clips (38 lines in Telugu and English). None missing and their le
 ## Phone controls laid out again, 24 December 2026
 
 touch 57/57 with simulated fingers on screens of 960x432, 844x390 and 667x375; checks 25/25; combat 24/24. Not tried on a real phone by us.
+
+## After the outside review, 24 December 2026 (headless Chromium, software rendering)
+
+An independent reviewer played the published game and ranked its faults. Fixed: the main menu did not fit a phone; Rudrama Devi's story, free play and the far places were never saved; New game erased the saved story without asking; night was too dark; her defeat text named Mouli; a lost graphics context came back without sunlight; the map was unreadable on a phone; notices covered play; the marker and the goals disagreed; the village had no houses and the country looked like desert; lessons went unnoticed.
+
+`tests/keep.py` is new and covers these. All 22 pass. Its night check first failed because it measured ground lit by festival lamps; it now compares the upper half of the picture with noon. Also run: world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 25/25, reign 25/25, places 22/22, 8/8, 13/13, 13/13, touch 57/57. Chapter one played through by the computer at skill .4 with no defeats. After these runs, night was darkened slightly and the speaking mouth made smaller; keep, touch, city, reign and world were run again after that.
+
+The village houses are our own placing, not a record. Still open: heavy load on phones (first download about 42 MB, 500 to 600 draw calls in the city), a short first chapter. Not tested: real phones, controllers, real frame rate, Firefox, Safari, sound by ear.

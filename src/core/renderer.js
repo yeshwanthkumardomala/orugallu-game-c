@@ -42,7 +42,7 @@ export class Renderer {
     this.settings = settings; this.q = PRESETS[settings.quality]; this.exposure = 1;
     const r = this.r = new THREE.WebGLRenderer({ antialias: !this.q.post, powerPreference: 'high-performance', stencil: false });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = this.q.msaa ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; r.info.autoReset = false;
-    canvasParent.prepend(r.domElement);
+    canvasParent.prepend(r.domElement); r.domElement.addEventListener('webglcontextlost', () => { this.gone = true; this.onLost?.(true); }); r.domElement.addEventListener('webglcontextrestored', () => { this.gone = false; this.onLost?.(false); });
     this.camera = new THREE.PerspectiveCamera(55, 1, .08, 420);
     this.scale = 1; this.times = [];
     addEventListener('resize', () => this.resize());

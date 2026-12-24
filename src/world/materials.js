@@ -121,7 +121,7 @@ export function ground(T) {
         float yard = ${AREA ? '0. * ' : ''}step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
         vec3 col = mix( mix( stones, rocks, smoothstep( .8, 1.2, big ) ), dirt, clamp( w.r * 1.2 + n - .2, 0., 1. ) ); col = mix( col, swept, yard * smoothstep( .55, 1.0, mid + .25 ) * .8 ); col = mix( col, col * vec3( 1.16, 1.06, .96 ), w.r );
         col = mix( col, grass * vec3( 1.18, 1.04, .62 ), gr * .85 ); col = mix( col, litter * vec3( 1.1, .92, .72 ), smoothstep( .3, .8, w.b + ( n - .3 ) ) * .8 );
-        { float lm = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, lm * mix( vec3( 1.62, 1.12, .74 ), vec3( 1.30, 1.16, .74 ), gr ), .82 ) * 1.32 * mix( vec3( .84, .80, .78 ), vec3( 1.14, 1.12, 1.06 ), clamp( big * .55 + mid * .25, 0., 1. ) ); } ${AREA ? `{ float g2 = gr * ( 1. - w.r ), sc = smoothstep( .42, .62, texture2D( a, p * .021 ).g + texture2D( a, p.yx * .073 ).g * .5 - .14 ) * smoothstep( 26., 90., length( vWP - cameraPosition ) ); float l2 = dot( col, vec3( .35, .45, .2 ) ); col = mix( col, l2 * mix( vec3( .78, .86, .40 ), vec3( .34, .43, .20 ), sc ), g2 * ${(.62 + AREA.lush).toFixed(2)} ); }` : ''} diffuseColor.rgb = col * mix( .85, 1.15, texture2D( b, p * .011 ).g * 2. );
+        { float lm = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, lm * mix( vec3( 1.62, 1.12, .74 ), vec3( 1.30, 1.16, .74 ), gr ), .82 ) * 1.32 * mix( vec3( .84, .80, .78 ), vec3( 1.14, 1.12, 1.06 ), clamp( big * .55 + mid * .25, 0., 1. ) ); } ${`{ float g2 = gr * ( 1. - w.r ), sc = smoothstep( .42, .62, texture2D( a, p * .021 ).g + texture2D( a, p.yx * .073 ).g * .5 - .14 ) * smoothstep( 26., 90., length( vWP - cameraPosition ) ); float l2 = dot( col, vec3( .35, .45, .2 ) ); col = mix( col, l2 * mix( vec3( .78, .86, .40 ), vec3( .34, .43, .20 ), sc ), g2 * ${(.62 + (AREA?.lush ?? .06)).toFixed(2)} ); }`} ${AREA ? '' : '{ float red = ( 1. - gr ) * ( 1. - yard ) * .55; float l3 = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, l3 * vec3( 1.46, .99, .70 ), red ); }'} diffuseColor.rgb = col * mix( .85, 1.15, texture2D( b, p * .011 ).g * 2. );
         vec3 t1 = mix( texture2D( bn, p * .36 ).xyz, texture2D( an, p * .31 ).xyz, w.r ); t1 = mix( t1, texture2D( cn, p * .42 ).xyz, gr ) * 2. - 1.; gN = normalize( vWN + vec3( t1.x, 0., t1.y ) * .85 );`)
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( gN, 0. ) ).xyz );');
   };
@@ -143,14 +143,14 @@ export function person(src, name, T, amb, tint, pov = { value: 0 }, headIx = [5,
   if (cloth) m.side = THREE.DoubleSide;
   const detail = cloth ? T.cotton_jersey_n : name === 'leather' ? T.brown_leather_n : null;
   m.onBeforeCompile = s => {
-    s.uniforms.uAmb = amb; s.uniforms.uSun = { value: SUN_DIR }; s.uniforms.uPov = pov;
+    s.uniforms.uAmb = amb; s.uniforms.uNightP = LIGHT.night; s.uniforms.uSun = { value: SUN_DIR }; s.uniforms.uPov = pov;
     if (look === 'fit') s.uniforms.uFit = m.userData.fit ??= { value: new THREE.Vector4(0, 0, 0, 1) };
     if (detail) s.uniforms.tDet = { value: detail };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying float vHead;').replace('#include <begin_vertex>', `#include <begin_vertex>\n vOP = position;
       #ifdef USE_SKINNING
         vHead = 0.; for ( int i = 0; i < 4; i ++ ) if ( abs( skinIndex[ i ] - ${headIx[0]}. ) < .5 || abs( skinIndex[ i ] - ${headIx[1]}. ) < .5 ) vHead += skinWeight[ i ];
       #endif`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uAmb; uniform sampler2D tDet; uniform float uPov; varying float vHead; varying vec3 vOP;${look === 'fit' ? `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uAmb, uNightP; uniform sampler2D tDet; uniform float uPov; varying float vHead; varying vec3 vOP;${look === 'fit' ? `
       uniform vec4 uFit;
       // the lines between the muscles of the belly and under the chest
       float cutline( vec3 p ) { float x = abs( p.x ), b = smoothstep( 1.03, 1.08, p.y ) * ( 1. - smoothstep( 1.285, 1.31, p.y ) ), w = .012, g = exp( - x * x / ( w * w * .8 ) ) * .8; for ( int i = 0; i < 3; i ++ ) { float y = p.y - ( 1.118 + float( i ) * .058 ) - x * .10; g = max( g, exp( - y * y / ( w * w * .45 ) ) * ( 1. - smoothstep( .055, .085, x ) ) * .75 ); } g = max( g, exp( - pow( ( x - .083 - ( p.y - 1.15 ) * .12 ) / w, 2. ) ) * .7 ); g *= b; float c = p.y - 1.305 - pow( max( x - .02, 0. ) / .13, 2. ) * .035; return max( g, exp( - c * c / ( w * w * .9 ) ) * smoothstep( .012, .04, x ) * ( 1. - smoothstep( .13, .17, x ) ) * .85 ); }` : ''}`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if ( uPov > .5 && vHead > .35 ) discard;')
@@ -164,7 +164,7 @@ export function person(src, name, T, amb, tint, pov = { value: 0 }, headIx = [5,
         { vec2 g = vec2( ${look === 'coat' ? 'atan( vOP.x, vOP.z ) * .17' : 'vOP.x + vOP.z * .6'}, vOP.y ) * ${look === 'coat' ? '16.' : '13.'}; g.x += .5 * mod( floor( g.y ), 2. ); vec2 f = abs( fract( g ) - .5 ); float w = fwidth( vOP.y * 13. ) * 1.2, d = min( f.x * 1.5 + f.y, f.x + f.y * 1.5 ) - .13; float o = ( 1. - smoothstep( -w, w, d ) ) * ( 1. - smoothstep( .35, .9, w ) );
           ${look === 'coat' ? 'o = max( o, max( smoothstep( .012, .008, abs( abs( vOP.x ) - .014 ) ) * step( 0., vOP.z ), 0. ) );' : ''} diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .62, .40, .13 ), o * .8 ); }` : ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse *= uAmb; reflectedLight.indirectSpecular *= uAmb;
+        reflectedLight.indirectDiffuse *= uAmb; { float moonr = pow( 1. - max( dot( normal, geometryViewDir ), 0. ), 2.2 ) * uNightP; reflectedLight.indirectDiffuse += ( diffuseColor.rgb * .5 + .10 ) * vec3( .55, .68, 1. ) * moonr * .55; } reflectedLight.indirectSpecular *= uAmb;
         ${name === 'skin' ? 'reflectedLight.directDiffuse += diffuseColor.rgb * directLight.color * vec3( .05, .015, .008 ) * smoothstep( -.5, .3, dot( normal, directLight.direction ) );' : ''}
         ${cloth ? 'float rimv = pow( 1. - max( dot( normal, geometryViewDir ), 0. ), 3. ); reflectedLight.indirectDiffuse += diffuseColor.rgb * rimv * .35 * uAmb;' : ''}`);
   };

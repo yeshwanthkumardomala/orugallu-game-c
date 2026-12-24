@@ -7,3 +7,7 @@ export const saveSettings = s => put('orugallu.settings', s);
 export const loadGame = () => get('orugallu.save');
 export const saveGame = g => put('orugallu.save', { ...g, at: Date.now() });
 export const clearGame = () => { try { localStorage.removeItem('orugallu.save'); } catch { /* nothing stored */ } };
+/** free play, the queen's story and each far place keep places of their own: world, queen, area.<name> */
+export const loadSlot = n => get('orugallu.' + n);
+export const saveSlot = (n, v) => put('orugallu.' + n, { ...v, at: Date.now() });
+export const clearSlot = n => { try { localStorage.removeItem('orugallu.' + n); } catch { /* nothing stored */ } };

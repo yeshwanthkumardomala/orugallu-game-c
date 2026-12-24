@@ -17,6 +17,7 @@ import { Rigid } from '../core/rigid.js';
 import { Mission } from './mission.js';
 import { AT } from './arena.js';
 import { t, WHO, BARK } from './content.js';
+import { QUEEN } from '../core/place.js';
 import { saveGame, saveSettings } from '../core/save.js';
 
 export class Game {
@@ -26,6 +27,7 @@ export class Game {
     this.rigid = new Rigid(this); for (const [m, k] of this.world.movables) this.rigid.add(m, k);
     this.nav = new Nav(this.world.physics); this.fx = new Fx(this.world.scene); this.interact = new Interact(this);
     renderer.onCut = n => this.#lighten(n);
+    renderer.onLost = on => { if (on) { this.save(true); this.pause(true); ui.toast(t('ctxLost'), '', 6000); return; } const W = this.world; W.staticKey = ''; W.farAt = null; if (W.scene.environment) W.scene.environment.needsUpdate = true; this.relight = 3; };
     this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = AREA ? new Visit(this) : new Mission(this); this.animals = new Animals(this, AREA?.animals);
   }
   /** run something after so many seconds of play (stops while paused) */
@@ -44,13 +46,15 @@ export class Game {
   title() { this.mode = 'title'; this.fadeTo = 0; this.control = false; this.input.wantLock = false; this.input.unlock(); this.ui.hud(false); }
   play(save) { this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; if (save) this.player.aid = save.aid ?? 3; this.mission.begin(save ? Math.min(save.step, this.mission.steps.length - 1) : 0, save); if (save && save.step > 3) this.player.weapons = ['sword', 'spear', 'bow', 'fists']; this.input.lock(); }
   pause(on = true) { if (this.mode !== 'play' || this.paused === on) return; this.paused = on; this.pausedAt = performance.now(); this.input.clear(); if (on) { this.input.wantLock = false; this.input.unlock(); this.ui.pause(true); } else { this.input.wantLock = true; if (this.input.device === 'keys') this.input.lock(); this.ui.pause(false); } }
-  save() { if (this.free) return; const ok = saveGame(this.mission.pack()); this.ui.saved(ok); }
+  save(quiet) { if (this.mode !== 'play') return; this.saveAt = 0; const ok = this.free ? this.mission.keep() : saveGame(this.mission.pack()); if (!quiet) this.ui.saved(ok); }
+  /** small finds are written a moment later, together */
+  saveSoon() { this.saveAt ||= this.clock + 2; }
   retry() { this.ui.dead(false); this.timers = []; this.fade = 1; this.fadeTo = 0; this.claims.clear(); this.control = true; this.mission.restart(); this.input.wantLock = true; if (this.input.device === 'keys') this.input.lock(); }
 
   /** leave the body and look around the whole place */
-  flight(on) { const c = this.view.camera; if (on) { this.view.lock = null; this.view.fly = c.position.clone(); this.view.pitch = .1; this.control = false; this.player.v = 0; } else { this.view.fly = null; this.control = true; this.view.snap(this.view.yaw); } document.body.classList.toggle('flying', on); this.ui.toast(t(on ? 'flyOn' : 'flyOff'), on ? t('flyHelp') : '', 4500); }
+  flight(on) { const c = this.view.camera; if (on) { this.view.lock = null; this.view.fly = c.position.clone(); this.view.pitch = .1; this.control = false; this.player.v = 0; } else { this.view.fly = null; this.control = true; this.view.snap(this.view.yaw); } document.body.classList.toggle('flying', on); this.ui.toast(t(on ? 'flyOn' : QUEEN ? 'flyOffQ' : 'flyOff'), on ? t('flyHelp') : '', 4500); }
   /** the whole site, no story and no fighting */
-  explore(at, story) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; story ? this.mission.reign() : this.mission.wander(at); this.input.lock(); }
+  explore(at, story, saved) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; story ? this.mission.reign(saved) : this.mission.wander(at); this.input.lock(); }
 
   // ------------------------------------------------------------ fighting
   nearestFoe(r) { let b = null, d = r; for (const e of this.enemies) if (e.alive && !e.ally && e.state !== 'yield' && e.dist(this.player) < d) { d = e.dist(this.player); b = e; } return b; }
@@ -96,7 +100,7 @@ export class Game {
   onBlock(who, from) { if (who === this.player) { this.mission.event?.('block'); this.input.rumble(.5, 90); } else if (from === this.player) this.mission.event?.(from.atk.kind); }
   onParry(who) { if (who === this.player) { this.mission.stats.parries++; this.mission.event?.('block'); this.player.riposte = 1.2; this.hitstop(.16); this.view.kick = 1; this.shake(.4); this.input.rumble(.9, 120); } }
   onDodge() { this.mission.event?.('dodge'); }
-  onDeath(who) { this.release(who); if (this.view.lock === who) { this.view.lock = null; const n = this.nearestFoe(9); if (n && this.inCombat) this.view.lock = n; } if (who === this.player) { this.control = false; this.input.wantLock = false; this.after(1.7, () => { this.fadeTo = .72; this.input.unlock(); this.ui.dead(true); }); } else { this.mission.stats.kills++; if (!this.enemies.some(e => e.alive && !e.ally && e.fighting) && !this.view.shot) { this.slowmo = .9; } } }
+  onDeath(who) { this.release(who); if (this.view.lock === who) { this.view.lock = null; const n = this.nearestFoe(9); if (n && this.inCombat) this.view.lock = n; } if (who === this.player) { this.control = false; this.input.wantLock = false; this.after(1.7, () => { this.fadeTo = .72; this.input.unlock(); this.ui.dead(true, this.mission.tale ? [t('fellQ'), t('fellQSub')] : this.free || this.mission.finished ? [t(QUEEN ? 'fellQ' : 'fell'), t('fellFree')] : null); }); } else { this.mission.stats.kills++; if (!this.enemies.some(e => e.alive && !e.ally && e.fighting) && !this.view.shot) { this.slowmo = .9; } } }
 
   onKneel(f) { this.ui.tip(`${this.input.label('light')} ${t('finishHim')}`, 2.4, 'light'); this.audio.bell(f.pos, 1.6, .08); }
 
@@ -159,6 +163,8 @@ export class Game {
     const cam = this.view.camera; this.world.sky.position.copy(cam.position); const focus = this.view.shot || this.view.fly || this.mode === 'title' ? cam.position : this.player.pos, indoor = this.world.indoor(focus);
     this.world.update(this.paused && this.mode === 'play' ? 0 : dt0, this.mode === 'title' ? this.titleFocus : !this.view.fly && this.player.pos.distanceTo(cam.position) < 30 ? this.player.pos : this.sceneFocus(cam), cam.position); this.fx.update(this.paused ? 0 : dt0, this.renderer.r.domElement.height);
     this.audio.listener(cam.position, Math.atan2(-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]) , indoor); this.audio.update(dt0);
+    if (this.relight > 0) { this.relight--; this.world.staticKey = ''; }
+    if (this.mode === 'title' && this.world.q.view < 100) { const k = innerWidth * 9999 + innerHeight; if (this.stillFor === k && (this.stillN = (this.stillN ?? 0) + 1) > 6) { input.end(); return; } if (this.stillFor !== k) { this.stillFor = k; this.stillN = 0; } } // phones: the menu keeps one picture
     this.renderer.day = this.world.day.exposure; this.renderer.render(indoor, Math.max(this.hurt, this.player.alive && this.player.hp < 28 ? .35 + .15 * Math.sin(this.clock * 5) : 0), Math.min(1, Math.max(0, this.fade)), dt0); this.ui.fade(this.renderer.composer ? 0 : this.fade); input.end();
   }
   sceneFocus(cam) { const v = this._sf ??= new THREE.Vector3(), d = this._sd ??= new THREE.Vector3(); cam.getWorldDirection(d); return v.copy(cam.position).addScaledVector(d, 9).setY(0); }
@@ -179,7 +185,7 @@ export class Game {
     for (const e of this.enemies) if (e.alive && e.state !== 'held' && this.player.state !== 'finish') { const dx = p.x - e.pos.x, dz = p.z - e.pos.z, d = Math.hypot(dx, dz), m = .74; if (d < m && d > .001 && Math.abs(p.y - e.pos.y) < 1.2) { this.world.physics.move(this.player, dx / d * (m - d) * .5, dz / d * (m - d) * .5); this.world.physics.move(e, -dx / d * (m - d) * .5, -dz / d * (m - d) * .5); } }
     if (this.enemies.some(e => e.gone)) this.enemies = this.enemies.filter(e => { if (e.gone) e.char.dispose(); return !e.gone; });
     if (this.timers?.length) { const L = this.timers; this.timers = []; for (const q of L) { q.t -= dt0; q.t <= 0 ? q.fn() : this.timers.push(q); } }
-    this.mission.update(dt); this.animals.update(dt); this.view.update(dt0, input);
+    if (this.saveAt && this.clock > this.saveAt) this.save(true); this.mission.update(dt); this.animals.update(dt); this.view.update(dt0, input);
     if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length || this.enemies.some(e => e.alive && !e.ally && e.kind !== 'sparring' && e.dist(this.player) < 45) ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';
     this.ui.update(this, dt0);
   }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { AREA } from './areas.js';
 import { noise, fbm, ss } from './noise.js';
-import { ring, toWest, turn, TANK, LANES, lotAt, O, inCity, LAKE, BHADRA, CAMPS, HILLS, BANKS, SIDDHA, MATTE } from './plan.js';
+import { ring, toWest, turn, TANK, LANES, lotAt, O, inCity, LAKE, BHADRA, CAMPS, HILLS, BANKS, SIDDHA, MATTE, VILLAGE } from './plan.js';
 
 export { noise, fbm };
 const boxDist = (x, z, x0, x1, z0, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
@@ -40,7 +40,7 @@ export function built(x, z, near = 0) {
 const d = ring(x, z), [u, v] = toWest(x, z); if (d > 312) return false; if (d > 233 || Math.hypot(x - TANK.x, z - TANK.z) < TANK.r + 4) return true;
   return Math.abs(v) < 20 && u < -70 || !near && Math.abs(x) < 69 && Math.abs(z) < 78 || near && (Math.abs(x) < 3.4 && Math.abs(z) < 82 || Math.abs(z) < 3.4 && Math.abs(x) < 73) || u > -166 && u < -134 && v > 0 && v < 56 || u > -128 && u < -96 && v > -56 && v < 0 || u > -214 && u < -193 && v > 24 && v < 46 || lotAt(x, z);
 }
-const flat = (x, z) => Math.min(ss(10, 20, Math.min(...CAMPS.map(c => Math.hypot(x - c.x, z - c.z)))), ss(15, 26, Math.hypot(x - BHADRA.x, z - BHADRA.z)), ss(9, 18, Math.hypot(x - SIDDHA.x, z - SIDDHA.z)), ss(18, 30, Math.hypot(x - MATTE.x, z - MATTE.z)));
+const flat = (x, z) => Math.min(ss(7, 16, boxDist(x, z, -32, 20, 92, 124)), ss(10, 20, Math.min(...CAMPS.map(c => Math.hypot(x - c.x, z - c.z)))), ss(15, 26, Math.hypot(x - BHADRA.x, z - BHADRA.z)), ss(9, 18, Math.hypot(x - SIDDHA.x, z - SIDDHA.z)), ss(18, 30, Math.hypot(x - MATTE.x, z - MATTE.z)));
 /** a granite dome with a level top; the last few metres carry the shrine or the inscribed rock */
 const hill = (x, z) => { let y = 0; for (const q of HILLS) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) y = Math.max(y, (1 - ss(q.top, q.r, d)) * q.h + (fbm(x * .16, z * .16) - .5) * 1.6 * ss(q.top, q.top + 6, d) * ss(q.r, q.r - 8, d)); } return y; };
 const bank = (x, z) => { let d = 9; for (const p of BANKS) for (let i = 0; i < p.length - 1; i++) d = Math.min(d, segDist(x, z, p[i], p[i + 1])); return (1 - ss(1.2, 6, d)) * 3.6 * ss(4, 7, pathDist(x, z)); };
@@ -98,7 +98,7 @@ export class Terrain {
     const inCourt = 1 - ss(0, 4, boxDist(x, z, -39, 39, -33, 61)), p = 1 - ss(1.2, 4.2, pathDist(x, z) + (noise(x * .5, z * .5) - .5) * 2);
     const camp = Math.max(1 - ss(9, 17, Math.hypot(x + 64, z - 40)), 1 - ss(8, 15, Math.hypot(x + 60, z - 50)), 1 - ss(9, 16, Math.hypot(x - RAID[0], z - RAID[1])), 1 - ss(4, 9, Math.hypot(x + 58, z - 69)), 1 - ss(4, 9, Math.hypot(x - 16, z - 73)), ...CAMPS.map(c => 1 - ss(8, 15, Math.hypot(x - c.x, z - c.z))), 1 - ss(9, 17, Math.hypot(x - BHADRA.x, z - BHADRA.z)));
     const wild = ss(0, 30, boxDist(x, z, -92, 62, -90, 100)), rock = Math.max(...HILLS.map(q => 1 - ss(q.r * .55, q.r, Math.hypot(x - q.x, z - q.z)))), worn = Math.max(p, camp * .85, inCourt * .62, wild * .48), n = fbm(x * .05 + 11, z * .05 + 4) + wild * .13;
-    return [worn, Math.max(0, ss(.34, .62, n) * (1 - worn * (1.25 - wild * .55)) * (1 - rock * .85)), ss(.52, .72, fbm(x * .07, z * .07 + 30)) * (1 - worn)];
+    return [worn, Math.max(0, Math.max(ss(.34, .62, n), .62 * (1 - inCourt)) * (1 - worn * (1.25 - wild * .7)) * (1 - rock * .45)), ss(.52, .72, fbm(x * .07, z * .07 + 30)) * (1 - worn)];
   }
 
   /** the ground in squares of 56 m: fine near buildings and roads, coarse in open country. Each square hangs a short skirt so that no gap shows between the two */

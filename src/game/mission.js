@@ -13,13 +13,14 @@ import { City, CITY_CODEX, CITY_WORDS as CW } from './city.js';
 import { RAID } from '../world/terrain.js';
 import { O, BHADRA, HILLS, MATTE } from '../world/plan.js';
 import { Reign } from './reign.js';
+import { loadSlot, saveSlot, clearSlot } from '../core/save.js';
 import { QUEEN } from '../core/place.js';
 
 const STONE = { x: -22, z: 40 }, V = (x, y, z) => new THREE.Vector3(x, y, z), ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 
 /** places the map can take you to in free play */
 export const PLACES = {
-  temple: { at: [0, 31, Math.PI], name: { en: 'Thousand Pillar Temple', te: 'వేయి స్తంభాల గుడి' } }, padmakshi: { at: [HILLS[0].x + 40, HILLS[0].z + 6, -Math.PI / 2], name: { en: 'Padmakshi hill', te: 'పద్మాక్షి గుట్ట' } }, matte: { at: [MATTE.x - 6, MATTE.z - 16, 0], name: { en: 'Mattewada', te: 'మట్టెవాడ' } }, village: { at: [4, 100, 0], name: { en: 'Village', te: 'గ్రామం' } }, lake: { at: [BHADRA.x, BHADRA.z + 15, Math.PI], name: { en: 'Bhadrakali lake', te: 'భద్రకాళి చెరువు' } },
+  temple: { at: [0, 31, Math.PI], name: { en: 'Thousand Pillar Temple', te: 'వేయి స్తంభాల గుడి' } }, padmakshi: { at: [HILLS[0].x + 62, HILLS[0].z + 11, -Math.PI / 2 - .1], name: { en: 'Padmakshi hill', te: 'పద్మాక్షి గుట్ట' } }, matte: { at: [MATTE.x - 6, MATTE.z - 16, 0], name: { en: 'Mattewada', te: 'మట్టెవాడ' } }, village: { at: [4, 88, 0], name: { en: 'Village', te: 'గ్రామం' } }, lake: { at: [BHADRA.x, BHADRA.z + 15, Math.PI], name: { en: 'Bhadrakali lake', te: 'భద్రకాళి చెరువు' } },
   gate: { at: [O.x - 318, O.z, Math.PI / 2], name: { en: 'West gate of the fort', te: 'కోట పడమటి ద్వారం' } }, city: { at: [O.x - 93, O.z, Math.PI / 2], name: { en: 'Market street', te: 'అంగడి వీధి' } }, rock: { at: [O.x + 126, O.z + 166, Math.PI], name: { en: 'Ekashila', te: 'ఏకశిల' } }, east: { at: [O.x + 215, O.z, Math.PI / 2], name: { en: 'East gate', te: 'తూర్పు ద్వారం' } },
 };
 
@@ -56,10 +57,10 @@ export class Mission {
     }
     for (const w of g.world.altars) I.add({ x: w.eye[0], z: w.eye[1], r: 1.6, label: () => t('pray'), on: () => !g.inCombat && g.player.pos.y > 1.7, fn: () => this.darshan(w) });
   }
-  earn() { this.points++; this.g.after(1.5, () => { this.g.audio.quest(); this.g.ui.toast(t('newpoint'), `${this.g.input.label('skills')} ${t('skills')}`, 5000); }); }
+  earn() { this.points++; this.g.after(1.5, () => { this.g.audio.quest(); this.g.ui.toast(t('newpoint'), `${this.g.input.label('skills')} ${t('skills')}`, 6500, 'skills'); }); }
   train(id) { if (!this.points || this.g.skills.has(id)) return; this.points--; this.g.skills.add(id); this.applySkills(); this.g.player.hp = this.g.player.maxHp; this.g.audio.bell(null, 1.2, .2); this.g.save(); }
   applySkills() { const p = this.g.player, k = this.g.skills; p.maxHp = k.has('heart') ? 135 : 100; p.maxStam = k.has('breath') ? 140 : 100; }
-  learn(id) { if (this.codex.has(id)) return; this.codex.add(id); const c = this.codexList.find(q => q.id === id); this.g.audio.bell(null, 1.1, .12); this.g.ui.discover(c); }
+  learn(id) { if (this.codex.has(id)) return; this.codex.add(id); this.g.saveSoon(); const c = this.codexList.find(q => q.id === id); this.g.audio.bell(null, 1.1, .12); this.g.ui.discover(c); }
 
   // ------------------------------------------------------------ the steps
   get id() { return this.tale?.id ?? this.steps[this.i]?.id; }
@@ -88,9 +89,12 @@ export class Mission {
       { id: 'inspect', at: [-34, 36, 1.5], start: () => { this.sub = ['nandi', 'stone', 'pillar'].map(k => ({ k, n: this.codex.has(k) ? 1 : 0, of: 1 })); if (this.sub.every(q => q.n)) this.next(); }, update: () => { const o = { nandi: { x: 0, z: 21.6 }, stone: { x: STONE.x, z: STONE.z + 2 }, pillar: { x: 1.9, z: 3.2, y: 2 } }, left = this.sub.filter(s => !s.n).map(s => o[s.k]).sort((a, b) => g.player.dist(a) - g.player.dist(b)); this.marker = left[0]; } },
       { id: 'priest', at: [-3, 27, 3.4], marker: { x: -5.4, z: 22.2 } },
       { id: 'lamps', at: [-3, 24, 0], update: () => {
+        // halfway round, two of the men who took the oil boy come back for the rest
+        if (this.lit.size === 3 && !this.thieves) { const l = g.world.lamps.map((q, i) => ({ x: q.x, z: q.z, i })).filter(q => !this.lit.has(q.i)).sort((a, b) => g.player.dist(b) - g.player.dist(a))[0], n = g.nav; this.thieves = [[2.2, 1.5], [-2, 2.4]].map(([a, b], i) => { const p = n.at(n.nearestFree(l.x + a, l.z + b)); return spawn(i ? 'brawler' : 'raider', p.x, p.z, { yaw: Math.random() * 6 }); }); g.ui.tip(t('thieves'), 6); }
+        const foe = this.thieves?.filter(e => e.alive && !e.gone) ?? []; if (this.lit.size === 6 && foe.length) { this.marker = { x: foe[0].pos.x, z: foe[0].pos.z, foe: true }; if (this.sub[0].n !== 6) { this.sub[0].n = 6; g.ui.objective(this); } return; }
         const L = g.world.lamps, left = L.map((l, i) => ({ x: l.x, z: l.z, i })).filter(l => !this.lit.has(l.i)).sort((a, b) => g.player.dist(a) - g.player.dist(b)); this.marker = left[0] ?? null;
         if (this.sub[0].n !== this.lit.size) { this.sub[0].n = this.lit.size; g.ui.objective(this); } if (!left.length) this.next();
-      }, start: () => { this.sub = [{ k: 'lamps', n: this.lit.size, of: 6 }]; } },
+      }, start: () => { this.thieves = null; this.sub = [{ k: 'lamps', n: this.lit.size, of: 6 }]; } },
       { id: 'ramoju', at: [-10, 30, -1], marker: { x: -29.6, z: 16.1 } },
       { id: 'akka', at: [-10, 26, 1.2], marker: { x: 19.6, z: 37.2 } },
       { id: 'chase', at: [17, 39, -1.9], start: () => this.#chase(), update: dt => { const e = this.runner; if (e && e.state !== 'yield') { this.marker = { x: e.pos.x, z: e.pos.z, y: e.pos.y }; if (g.player.dist(e) < 1.35 && !this.busy) { e.push = null; g.player.v = 0; g.fx.dust(e.pos, 10); g.audio.thud(e.pos, .8); g.shake(.4); e.receive(g.player, { kind: 'light', dmg: 99 }); } } void dt; }, end: () => { this.runner = null; } },
@@ -109,7 +113,7 @@ export class Mission {
       } },
       { id: 'defend', at: [-30, 36, 1.4], marker: { ...STONE }, start: () => { this.stone = this.stone > 40 && !this.falls ? this.stone : 100; g.ui.stone(this.stone); this.npc.bhima.hidden = true; this.pal = spawn('bhima', -18.6, 41.6, { yaw: 1.4 }); g.ui.tip(t(TIPS.stone), 6); this.wave = this.reached ?? 0; this.#wave(); }, update: () => { const left = this.foes.filter(e => e.alive && e.state !== 'yield').length, n = this.foes.length - left; if (this.sub[0].n !== n) { this.sub[0].n = n; g.ui.objective(this); } if (!left && !this.busy) { this.busy = true; g.after(1.6, () => { this.busy = false; if (this.id === 'defend' && g.player.alive) this.#wave(); }); } }, end: () => { g.ui.boss(null); g.ui.stone(null); this.earn(); } },
       { id: 'king', at: [-27, 44, 2], marker: { x: STONE.x + 3.4, z: STONE.z + 1 }, start: () => this.#court() },
-      { id: 'free2', at: [-20, 44.5, Math.PI], start: () => { this.#court(); this.finished = true; this.#open(); }, update: () => { const p = g.player.pos, sig = this.subs().map(q => q.n).join(); if (sig !== this.sig) { this.sig = sig; g.ui.objective(this); } this.marker = this.city.next(p); } },
+      { id: 'free2', at: [-20, 44.5, Math.PI], start: () => { this.#court(); this.finished = true; this.#open(); }, update: () => { const p = g.player.pos, sig = this.subs().map(q => q.k + q.n).join(); if (sig !== this.sig) { this.sig = sig; g.ui.objective(this); } this.marker = this.city.next(p); } },
     ];
   }
 
@@ -187,19 +191,25 @@ export class Mission {
   }
 
   // ------------------------------------------------------------ progress
+  /** finds, lamps, camps, lessons and jars of an earlier day */
+  restore(q) {
+    const g = this.g; this.found = new Set(q.found ?? []); this.codex = new Set(q.codex ?? []); this.lit = new Set(q.lit ?? []); this.stats = q.stats ?? this.stats; this.choices = q.choices ?? {}; this.city.camps.load(q.camps); this.points = q.points ?? 0; g.skills = new Set(q.skills ?? []); this.applySkills(); g.player.hp = g.player.maxHp; for (const k of this.lit) g.world.lightLamp(k); for (const f of FINDS) if (this.found.has(f.id)) f.mesh.visible = false; this.water.restore(q.jars); this.reigned = !!q.reigned;
+  }
+  /** what free play and the queen's story leave behind when the page is closed */
+  keep() { const a = saveSlot('world', { ...this.pack(), reigned: this.reigned }); return this.tale ? saveSlot('queen', this.tale.pack()) && a : a; }
   begin(i = 0, saved) {
-    if (saved) { this.found = new Set(saved.found); this.codex = new Set(saved.codex); this.lit = new Set(saved.lit); this.stats = saved.stats; this.choices = saved.choices ?? {}; this.city.camps.load(saved.camps); this.points = saved.points ?? 0; this.g.skills = new Set(saved.skills ?? []); this.applySkills(); this.g.player.hp = this.g.player.maxHp; for (const k of this.lit) this.g.world.lightLamp(k); for (const f of FINDS) if (this.found.has(f.id)) f.mesh.visible = false; }
+    if (saved) this.restore(saved);
     const at = saved?.id ? this.steps.findIndex(q => q.id === saved.id) : i; this.i = at < 0 ? 1 : at; if (this.i > this.steps.findIndex(q => q.id === 'clues')) this.tracks.visible = true; this.enter(true);
   }
   /** the whole map lies open: camps wake, and a teacher of arms waits in each yard */
   #open() { this.city.camps.on = true; this.open = true; this.g.world.day.run = true; this.arena ??= new Arena(this, -30, 52, 1.2); this.arena2 ??= new Arena(this, O.x - 52, O.z - 18, 1.57, 'teacher2'); }
   /** free play, from the temple court or from the market street of the city */
   wander(at = 'temple') {
-    const g = this.g; this.choices.champ = 'spare'; this.i = this.steps.length - 1; this.enter(true); g.world.lamps.forEach((l, k) => { this.lit.add(k); g.world.lightLamp(k); }); g.player.weapons = ['sword', 'spear', 'bow', 'fists'];
+    const g = this.g, old = !this.finished && loadSlot('world'); if (old) this.restore(old); this.choices.champ = 'spare'; this.i = this.steps.length - 1; this.enter(true); g.world.lamps.forEach((l, k) => { this.lit.add(k); g.world.lightLamp(k); }); g.player.weapons = ['sword', 'spear', 'bow', 'fists'];
     this.go(at); g.ui.tip(t(QUEEN ? CW.tip : TIPS.wander), 9); g.after(11, () => g.ui.tip(t(AT.go), 8)); g.after(22, () => g.ui.tip(t(CW.ages), 12)); if (QUEEN) g.after(12, () => this.learn('rudrama'));
   }
   /** Rudrama Devi's own story, played in the same city */
-  reign() { const g = this.g; this.wander('city'); g.timers = []; this.city.camps.on = false; this.tale = new Reign(this); this.tale.begin(); }
+  reign(saved) { const g = this.g; this.wander('city'); g.timers = []; this.city.camps.on = false; if (!saved) clearSlot('queen'); this.tale = new Reign(this); this.tale.begin(saved); }
   /** set the player down at a known place */
   go(at) { const g = this.g, [x, z, y] = PLACES[at].at; g.player.horse?.dismount(true); g.player.place(x, z, y); g.view.snap(y + Math.PI); g.fade = 1; g.fadeTo = 0; }
   enter(place) {
@@ -215,9 +225,10 @@ export class Mission {
     if (s.id === 'intro') { g.player.place(...this.steps[1].at); g.view.snap(this.steps[1].at[2] + Math.PI); }
   }
   /** after a defeat: clear the field and set the current step up again */
+  follow(k) { this.track = k; this.g.audio.ui('move'); this.g.ui.objective(this); }
   restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.player.horse?.dismount(true); g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = 100; g.player.aid = Math.max(3, g.player.aid); if (this.tale) { this.tale.restart(); return; } this.enter(true); }
   get objective() { if (this.tale) return this.tale.objective; return STEPS[this.id] ?? STEPS[this.steps[this.i]?.id]; }
-  subs() { if (this.tale) return this.tale.subs(); if (this.id === 'free2') return this.city.goals().filter(q => q.n < q.of).slice(0, 3); return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
+  subs() { if (this.tale) return this.tale.subs(); if (this.id === 'free2') { const k = this.city.track(this.g.player.pos); return this.city.goals().filter(q => q.n < q.of).sort((a, b) => (b.k === k) - (a.k === k)).slice(0, 3).map(q => ({ ...q, now: q.k === k })); } return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
   update(dt) { if (!this.finished) this.stats.time += dt; if (this.tale) this.tale.update(dt); else this.steps[this.i]?.update?.(dt); if (this.tale) this.marker = this.tale.marker; this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
-  pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), aid: this.g.player.aid }; }
+  pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), jars: this.water.jars.map(j => j.n), aid: this.g.player.aid }; }
 }

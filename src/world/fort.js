@@ -1,7 +1,7 @@
 // Warangal Fort: the temple centre with its four toranas, the market street, the west wall, gate and moat.
 import * as THREE from 'three';
 import { World, LOOSE } from './world.js';
-import { ring, TURNS, turn, TANK, LOTS, O, LAKE, BHADRA, CAMPS, HILLS, SIDDHA, MATTE } from './plan.js';
+import { ring, TURNS, turn, TANK, LOTS, O, LAKE, BHADRA, CAMPS, HILLS, SIDDHA, MATTE, VILLAGE } from './plan.js';
 import { bakedStone, time } from './materials.js';
 
 /** the gates stand 150 m apart north to south and 132 m east to west */
@@ -74,7 +74,7 @@ export class Fort extends World {
   _outer() {
     const D = this.assets.data.city; this._later = () => {
       const T = new THREE.Matrix4(), R = new THREE.Matrix4(), set = (k, x, z, ry, y) => { T.makeRotationY(ry).setPosition(x, y, z); for (const o of this._part(k)) { const m = new THREE.Mesh(o.geometry, this._mat2(o.material.name)); m.applyMatrix4(R.multiplyMatrices(T, o.matrixWorld)); m.castShadow = m.receiveShadow = true; this.statics.push(m); this.scene.add(m); this.far.push([m, x, z, 1.4]); } const c = Math.cos(ry), s = Math.sin(ry); for (const b of D[k].col) { const h = Math.abs(c) > .7; this.physics.box(x + b[0] * c + b[1] * s, z - b[0] * s + b[1] * c, h ? b[2] : b[3], h ? b[3] : b[2], b[4] + y, b[5] + y, b[5] > 1.4 ? { solid: true } : {}); } };
-      set('bhadra', BHADRA.x, BHADRA.z, 0, this.terrain.surface(BHADRA.x, BHADRA.z)); for (const [i, c] of CAMPS.entries()) { const y = this.terrain.surface(c.x, c.z); if (c.id !== 'raid') { set('camp', c.x, c.z, [0, Math.PI / 2, Math.PI, -Math.PI / 2][i % 4], y); this.fire(c.x, y + .22, c.z, .5, true); } }
+      for (const [k, x, z, a] of VILLAGE) set(k, x, z, a, this.terrain.surface(x, z)); set('bhadra', BHADRA.x, BHADRA.z, 0, this.terrain.surface(BHADRA.x, BHADRA.z)); for (const [i, c] of CAMPS.entries()) { const y = this.terrain.surface(c.x, c.z); if (c.id !== 'raid') { set('camp', c.x, c.z, [0, Math.PI / 2, Math.PI, -Math.PI / 2][i % 4], y); this.fire(c.x, y + .22, c.z, .5, true); } }
       // the old shrines on their hills and along the temple road. All of these small buildings are our reconstruction
       const top = (x, z) => this.terrain.surface(x, z), [pad, , , urs] = HILLS; set('shrine', pad.x, pad.z - 2, 0, top(pad.x, pad.z - 2)); set('shrine', SIDDHA.x, SIDDHA.z - 2, 0, top(SIDDHA.x, SIDDHA.z - 2)); for (const [x, z, a] of [[-14, -7, Math.PI / 2], [-13, 9, Math.PI / 2], [13, -4, -Math.PI / 2]]) set('shrine', MATTE.x + x, MATTE.z + z, a, top(MATTE.x + x, MATTE.z + z));
       const black = bakedStone(this.assets.tex.rock_surface_d, this.assets.tex.rock_surface_n, { color: 0x4a4a4e, scale: 1.2, bump: .3, stain: 0 }), grey = bakedStone(this.assets.tex.rock_surface_d, this.assets.tex.rock_surface_n, { color: 0xb0a594, scale: .5, stain: .6 }), stand = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; this.statics.push(m); this.scene.add(m); this.far.push([m, x, z, 1.4]); };

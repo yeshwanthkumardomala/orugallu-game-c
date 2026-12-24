@@ -17,6 +17,7 @@ export class Water {
       for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(geo, clay), a = i / 3 * 6.283 + .4, d = .48; q.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); q.castShadow = q.receiveShadow = true; G.add(q); const s = new THREE.Mesh(new THREE.CircleGeometry(.2, 20).rotateX(-Math.PI / 2), this.mat()); s.position.set(q.position.x, .74, q.position.z); s.visible = false; G.add(s); tops.push(s); w.physics.post(x + q.position.x, z + q.position.z, .34, y - 1, y + .86); }
       G.position.set(x, y, z); w.scene.add(G); return { x, z, tops, n: 0 }; });
   }
+  restore(L) { (L ?? []).forEach((n, i) => { const j = this.jars[i]; if (!j) return; j.n = n; j.tops.forEach((q, k) => { q.visible = k < n; }); this.count = Math.max(this.count, n); }); }
   mat() { return this._m ??= new THREE.MeshStandardMaterial({ color: 0x20343a, roughness: .06, metalness: 0, envMapIntensity: 1.3 }); }
   /** what can be done with the vessel in hand, asked by the interaction list before "put down" */
   offer(o) {
@@ -30,7 +31,7 @@ export class Water {
   }
   #tip(o) { o.water = 0; o.top.visible = false; this.g.player.act('carry', .6, () => { }); }
   pour(o, j) {
-    const g = this.g; this.#tip(o); g.after(.25, () => this.#splash(j.x, g.player.pos.y + 1, j.z, 22)); j.tops[j.n].visible = true; j.n++; this.count = Math.max(this.count, j.n); g.audio.ui('ok'); if (j.n === 3) { g.audio.quest(); g.ui.toast(t(W.done), t(W.thanks), 3600); this.m.earn(); this.m.learn('water'); }
+    const g = this.g; this.#tip(o); g.after(.25, () => this.#splash(j.x, g.player.pos.y + 1, j.z, 22)); j.tops[j.n].visible = true; j.n++; this.count = Math.max(this.count, j.n); g.saveSoon(); g.audio.ui('ok'); if (j.n === 3) { g.audio.quest(); g.ui.toast(t(W.done), t(W.thanks), 3600); this.m.earn(); this.m.learn('water'); }
   }
   #splash(x, y, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = .3 + Math.random() * .9; this.g.fx.emit(x, y, z, Math.cos(a) * s, .6 + Math.random() * 1.4, Math.sin(a) * s, .62, .74, .80, .55, .03, .015, .5 + Math.random() * .3, 7); } }
   update(dt) {
