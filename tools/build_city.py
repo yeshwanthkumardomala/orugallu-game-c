@@ -84,20 +84,30 @@ start();TOP=7.6;L=19.2;face((-6,-L),(0,1),(-1,0),2*L,TOP,.05);face((0,-L),(0,1),
 for a in(((x1-dp,-hz),(0,1),(-1,0),2*hz),((x1-dp,-hz),(1,0),(0,-1),dp),((x1-dp,hz),(1,0),(0,1),dp)):face(*a,TOP,.05)
 v,f=box(x1-dp/2+.4,TOP/2-.4,0,dp-1.2,TOP+.7,2*hz-1.6);B.add(G,v,f);slabs(x1-dp+.5,x1+.4,-hz+.5,hz-.5,TOP+.02,1.6,1.3,.14);merlons((x1-dp+.75,-hz+.4),(x1-dp+.75,hz-.4),(-1,0),TOP);merlons((x1-dp+.4,-hz+.75),(x1-.2,-hz+.75),(0,-1),TOP);merlons((x1-dp+.4,hz-.75),(x1-.2,hz-.75),(0,1),TOP);done('wall')
 # ---- Ekashila: the single rock that gave the city its name, with cut steps and a small shrine on top
-start();n=56;V=[];K=15;H=11.;Rx,Rz=17.,13.
+start();n=180;V=[];K=34;H=11.;Rx,Rz=17.,13.;ytop=H+.24
+stair=lambda z:np.clip((Rz*1.18-z)/.36+.5,0,36)*ytop/36
 for k in range(K+1):
     t=k/K;y=-1.2+(H+1.2)*np.sin(t*np.pi/2)**.92;q=np.cos(t*np.pi/2)**.62 if k<K else .0
     for j in range(n):
-        a=2*np.pi*j/n;s=1+.10*np.sin(a*3+1)+.05*np.sin(a*7+t*4)+.03*np.sin(a*13+t*9);rr=max(q,.22 if k>K-2 else 0)*s if k<K else .001;V.append([np.cos(a)*Rx*rr,min(y,H-.6+.6*(k>K-3))+.12*np.sin(a*5+t*7)*(k<K-2),np.sin(a)*Rz*rr])
-B.add(G,np.array(V),[[k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j][::-1] for k in range(K) for j in range(n)])
+        a=2*np.pi*j/n;s=1+.10*np.sin(a*3+1)+.05*np.sin(a*7+t*4)+.03*np.sin(a*13+t*9);rr=q*s if k<K else .001;x=np.cos(a)*Rx*rr;z=np.sin(a)*Rz*rr
+        yy=min(y,H)+(.16*np.sin(a*5+t*7)+.10*np.sin(x*1.3+z*.9)+.07*np.sin(z*2.1-x*.7))*(1-t**4)
+        if z>0: # the steps lie in a channel cut into the rock
+            w=np.clip((abs(x)-1.5)/.5,0,1);yy=min(yy,stair(z)-.35)*(1-w)+yy*w if z>1.4 else yy
+        V.append([x,yy,z])
+V=np.array(V);B.add(G,V,[[k*n+j,k*n+(j+1)%n,(k+1)*n+(j+1)%n,(k+1)*n+j][::-1] for k in range(K) for j in range(n)])
 ns=36
 for k in range(ns):
-    y=(k+1)*(H+.05)/ns;z=Rz*1.18-(k+.5)*.36;v,f=box(0,y/2-.4,z,2.4,y+.8,.38,.02);B.add(G,v,f);COL.append((0,z,1.2,.19,-1,y))
+    y=(k+1)*ytop/ns;z=Rz*1.18-(k+.5)*.36;v,f=box(0,y/2-.4,z,2.4,y+.8,.38,.02);B.add(G,v,f);COL.append((0,z,1.2,.19,-1,y))
     if k%3==0:
         for s in(-1,1):v,f=box(s*1.32,y/2-.1,z-.36,.26,y+1.1,1.10,.03);B.add(G,v,f);COL.append((s*1.32,z-.36,.13,.55,-1,y+.45))
-ytop=H+.05;v,f=box(0,ytop/2,-1.2,6.4,ytop,5.6,.05);B.add(G,v,f);COL.append((0,-1.2,3.2,2.8,-1,ytop))
-for k in range(1,9):
-    t=k/9;q=np.cos(np.arcsin(min(1,t))) ;h=t*H*.93;hx,hz=Rx*q**.62*.80,Rz*q**.62*.78;COL.append((-(hx+1.45)/2,0,(hx-1.45)/2,hz*.72,-1,h));COL.append(((hx+1.45)/2,0,(hx-1.45)/2,hz*.72,-1,h));COL.append((0,-hz*.55,1.5,hz*.4,-1,h))
+v,f=box(0,ytop/2,-1.2,6.4,ytop,5.6,.05);B.add(G,v,f);COL.append((0,-1.2,3.2,2.8,-1,ytop))
+from scipy.interpolate import LinearNDInterpolator
+top=LinearNDInterpolator(V[:,[0,2]]+np.random.default_rng(1).normal(0,1e-5,(len(V),2)),V[:,1],-9);C1=.9
+for i in np.arange(-19,19,C1):
+    for j in np.arange(-15,15,C1): # walking height follows the rock itself
+        x,z=i+C1/2,j+C1/2;h=float(top(x,z))
+        if h<-.5 or abs(x)<1.5+C1/2 and z>1.6-C1/2 or abs(x)<3.2-C1/2 and -4<z+C1/2 and z<1.6-C1/2:continue
+        COL.append((x,z,C1/2,C1/2,-1,h))
 for cx,cz,hx,hz in((-3.05,-1.2,.15,2.8),(3.05,-1.2,.15,2.8),(0,-3.85,3.2,.15),(-2.3,1.45,.9,.15),(2.3,1.45,.9,.15)):v,f=box(cx,ytop+.3,cz,hx*2,.62,hz*2,.03);B.add(G,v,f);COL.append((cx,cz,hx+.05,hz+.05,-1,ytop+1.4))
 COL.append((0,-3.2,10.5,7.2,-3,9.2));COL.append((0,-1,13,8,-3,5.2))
 c0=len(COL);n0={m:len(q) for m,q in B.q.items()};shrine(0,-2.2,0)
@@ -105,4 +115,17 @@ for m,q in B.q.items():
     for i in range(n0.get(m,0),len(q)):q[i]=(q[i][0]+[0,ytop-.05,0],q[i][1],q[i][2])
 COL[c0:]=[(c[0],c[1],c[2],c[3],ytop-.2,c[5]+ytop) for c in COL[c0:]]
 done('rock')
+start();tent(-5.5,-4.5,.9,3,3.6,2.1,'cloth2');tent(5.2,-5.2,-.6,3,3.6,2.1,'cloth2');tent(0,-7.5,.05,3.2,3.8,2.2,'cloth2');COL[:]=[(c[0],c[1],1.5,1.7,-1,2.4) for c in COL]
+for k in range(9):a=k*2*np.pi/9;add(G,box(0,.12,0,.34,.30,.26,.05),(np.cos(a)*.62,0,np.sin(a)*.62),-a)
+for x,z,a in((-2.6,.6,1.5),(1.9,2.3,.4)):add('wood',lathe([(-.9,.17),(-.88,.19),(.88,.17),(.9,.15)],10),(0,0,0));v,f=lathe([(-.9,.17),(-.88,.19),(.88,.17),(.9,.15)],10);B.q['wood'].pop();add('wood',(np.stack([v[:,1],v[:,0]*0+v[:,2]+.17,v[:,0]],1)[:,[0,1,2]],f),(x,0,z),a)
+for x,z,a in((6.4,.5,.2),(6.9,1.2,.7),(6.5,.6,.1)):B_('wood',x,.25,z,.7,.5,.5)
+COL.append((6.6,.8,.7,.8,-1,.5));pole('wood',(-6.5,-.3,1.5),(-6.5,3.4,1.5),.05);cloth([(-6.5,3.2,1.5),(-5.3,3.1,1.55),(-5.3,2.3,1.6),(-6.5,2.4,1.5)],'cloth',.02,6);done('camp')
+start();slabs(-7,7,-7,11,.12,1.6,1.2,.3);COL.append((0,2,7,9,-1,.12));bs.gate(0,4.5,0);n0={m:len(q) for m,q in B.q.items()};c0=len(COL);shrine(0,0,0)
+for m,q in B.q.items():
+    for i in range(n0.get(m,0),len(q)):q[i]=(np.asarray(q[i][0])*[2.1,1.9,2.1]+[0,.05,-3.2],q[i][1],q[i][2])
+COL[c0:]=[(0,-3.2,3.4,3.6,-1,8)]
+for s in(-1,1):
+    for z in(6.4,9.6):add(G,loft(rect(.34,.34),[(-.1,0),(.18,0),(.20,-.05),(.34,-.12)],(0,1)),(s*2.6,.1,z));add(G,lathe([(.32,.17),(.40,.19),(.44,.12),(.70,.10),(.74,.14),(.80,.14),(.84,.095),(1.10,.09),(1.14,.13),(1.18,.13),(1.22,.10),(1.28,.22),(1.34,.29),(1.38,.29),(1.38,.24),(1.33,.05)],16),(s*2.6,0,z));COL.append((s*2.6,z,.3,.3,-1,1.35))
+for k in range(7):v,f=box(0,-.05-k*.17,11.3+k*.5,12,.3,.52,.03);B.add(G,v,f)
+done('bhadra')
 json.dump(OUT,open('../assets_src/models/city.json','w'));print('CITYDONE',{k:len(v['col']) for k,v in OUT.items()})

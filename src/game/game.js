@@ -3,10 +3,8 @@ import * as THREE from 'three';
 import { Renderer } from '../core/renderer.js';
 import { View } from '../core/view.js';
 import { Nav } from '../core/nav.js';
-import { World } from '../world/world.js';
 import { Fort } from '../world/fort.js';
-import { Visit } from './visit.js';
-import { FORT } from '../core/place.js';
+import { O, inCity } from '../world/plan.js';
 import { BOUNDS } from '../world/terrain.js';
 import { Player } from '../characters/player.js';
 import { Fx } from './fx.js';
@@ -20,11 +18,11 @@ import { saveGame, saveSettings } from '../core/save.js';
 export class Game {
   constructor({ assets, settings, input, audio, ui, renderer }) {
     Object.assign(this, { assets, settings, input, audio, ui, renderer }); this.enemies = []; this.claims = new Set(); this.skills = new Set(); this.loose = []; this.control = false; this.paused = true; this.slow = 0; this.fade = 1; this.fadeTo = 1; this.hurt = 0; this.mode = 'title'; this.clock = 0;
-    this.world = new (FORT ? Fort : World)(assets, renderer.q); renderer.setScene(this.world.scene);
+    this.world = new Fort(assets, renderer.q); renderer.setScene(this.world.scene);
     this.rigid = new Rigid(this); for (const [m, k] of this.world.movables) this.rigid.add(m, k);
     this.nav = new Nav(this.world.physics); this.fx = new Fx(this.world.scene); this.interact = new Interact(this);
     renderer.onCut = n => this.#lighten(n);
-    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(...(FORT ? [-93, 0, 1.57] : [-67, 43.6, 2.9])); this.mission = new (FORT ? Visit : Mission)(this);
+    this.view = new View(this, renderer.camera, settings); this.player = new Player(this); this.player.place(-67, 43.6, 2.9); this.mission = new Mission(this);
   }
   /** run something after so many seconds of play (stops while paused) */
   after(sec, fn) { (this.timers ??= []).push({ t: sec, fn }); }
@@ -48,7 +46,7 @@ export class Game {
   /** leave the body and look around the whole place */
   flight(on) { const c = this.view.camera; if (on) { this.view.lock = null; this.view.fly = c.position.clone(); this.view.pitch = .1; this.control = false; this.player.v = 0; } else { this.view.fly = null; this.control = true; this.view.snap(this.view.yaw); } document.body.classList.toggle('flying', on); this.ui.toast(t(on ? 'flyOn' : 'flyOff'), on ? t('flyHelp') : '', 4500); }
   /** the whole site, no story and no fighting */
-  explore() { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; this.mission.wander(); this.input.lock(); }
+  explore(at) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; this.mission.wander(at); this.input.lock(); }
 
   // ------------------------------------------------------------ fighting
   nearestFoe(r) { let b = null, d = r; for (const e of this.enemies) if (e.alive && !e.ally && e.state !== 'yield' && e.dist(this.player) < d) { d = e.dist(this.player); b = e; } return b; }
@@ -117,7 +115,7 @@ export class Game {
     if (this.loose.some(o => o.life <= 0)) this.loose = this.loose.filter(o => { if (o.life <= 0) o.m.removeFromParent(); return o.life > 0; });
   }
 
-  surface(p) { if (FORT) return p.y > .04 && (p.x < -238 || Math.abs(p.x) < 73) ? 'stone' : 'soil'; if (p.y > .9 && Math.abs(p.x) < 18 && Math.abs(p.z) < 18 || Math.abs(p.x) < 13 && Math.abs(p.z - 42.5) < 8.6 || Math.hypot(p.x + 22, p.z - 40) < 2.6 || Math.abs(p.x) < 4.5 && Math.abs(p.z - 62) < 2.4) return 'stone'; return 'soil'; }
+  surface(p) { if (inCity(p.x, p.z)) { const x = p.x - O.x; return p.y > .04 && (x < -238 || Math.abs(x) < 73) ? 'stone' : 'soil'; } if (p.y > .9 && Math.abs(p.x) < 18 && Math.abs(p.z) < 18 || Math.abs(p.x) < 13 && Math.abs(p.z - 42.5) < 8.6 || Math.hypot(p.x + 22, p.z - 40) < 2.6 || Math.abs(p.x) < 4.5 && Math.abs(p.z - 62) < 2.4) return 'stone'; return 'soil'; }
 
   // ------------------------------------------------------------ dialogue and scenes
   talk(who, lines, done, actor) {
@@ -178,8 +176,8 @@ export class Game {
     if (this.enemies.some(e => e.gone)) this.enemies = this.enemies.filter(e => { if (e.gone) e.char.dispose(); return !e.gone; });
     if (this.timers?.length) { const L = this.timers; this.timers = []; for (const q of L) { q.t -= dt0; q.t <= 0 ? q.fn() : this.timers.push(q); } }
     this.mission.update(dt); this.view.update(dt0, input);
-    if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';
+    if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length || this.enemies.some(e => e.alive && !e.ally && e.kind !== 'sparring' && e.dist(this.player) < 45) ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';
     this.ui.update(this, dt0);
   }
-  #titleShot() { const c = this.view.camera, a = this.clock * .03; c.fov = 38; c.updateProjectionMatrix(); if (FORT) { c.position.set(-86.5 + Math.sin(a) * 1.2, 1.9, 1.5 + Math.cos(a) * 1.2); c.lookAt(-66, 5.0, -7); } else { c.position.set(12 + Math.sin(a) * 4, 2.6 + Math.sin(a * 1.3) * .4, 33 + Math.cos(a) * 2); c.lookAt(-6.5, 3.1, 4); } this.titleFocus ??= FORT ? new THREE.Vector3(-76, 0, 0) : new THREE.Vector3(2, 0, 22); for (const n of Object.values(this.mission.npc)) n.char.update(1 / 60, c.position); this.player.char.update(1 / 60, c.position); }
+  #titleShot() { const c = this.view.camera, a = this.clock * .03; c.fov = 38; c.updateProjectionMatrix(); c.position.set(12 + Math.sin(a) * 4, 2.6 + Math.sin(a * 1.3) * .4, 33 + Math.cos(a) * 2); c.lookAt(-6.5, 3.1, 4); this.titleFocus ??= new THREE.Vector3(2, 0, 22); for (const n of Object.values(this.mission.npc)) n.char.update(1 / 60, c.position); this.player.char.update(1 / 60, c.position); }
 }

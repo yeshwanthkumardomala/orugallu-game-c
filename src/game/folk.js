@@ -1,6 +1,8 @@
 // Townspeople who go about their day: they walk between places, rest, greet, step aside, and run from a fight.
 import * as THREE from 'three';
 import { Npc } from './npc.js';
+import { inCity, CAMPS } from '../world/plan.js';
+import { pathDist } from '../world/terrain.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Folk extends Npc {
@@ -23,6 +25,7 @@ export class Folk extends Npc {
     const q = this.spots[0] ?? q0; if (!this.spots.length) this.spots = [q0]; this.pos.set(q[0], g.world.physics.floor(q[0], q[1]), q[1]); this.checked = true;
   }
   update(dt) {
+    if (this.game.player.pos.distanceTo(this.pos) > 150) { this.char.root.visible = false; return; }
     if (!this.checked) this.#check();
     if (this.hidden) { this.char.root.visible = false; return; } const g = this.game, p = g.player, c = this.char, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), far = d > 70; if (far && (this.skip = !this.skip)) { this.owe = dt; } if (this.owe && !this.skip) { dt += this.owe; this.owe = 0; }
     this.calmT = Math.max(0, (this.calmT ?? 0) - dt); let clip = 'idle', sp = 1;
@@ -73,19 +76,19 @@ export const STREET = [
   ['woman3', drape(4), 'f2', {}, [[-60, 20, 'idle'], [-60, -20, 'idle2'], [-40, -30, 'idle']]],
   ['trader', { quilt: 0x4a5a2c, sash: 0x6a1a14, turban: 0x8a1c14, dhoti: 0xd4c8a8 }, 'm1', {}, [[50, 6, 'idle'], [40, 30, 'idle2'], [58, -14, 'idle']]],
 ];
-export function people(m, list) {
+export function people(m, list, id = 'folk') {
   const g = m.g, n = { 5: 3, 6: 4, 9: 8, 12: 12 }[g.world.q.crowd] ?? 8;
-  list.slice(0, n).forEach(([model, tint, vo, x, spots], i) => { const f = new Folk(g, 'folk' + i, { model, tint, vo, ...x }, spots); m.npc[f.id] = f; });
+  list.slice(0, n).forEach(([model, tint, vo, x, spots], i) => { const f = new Folk(g, id + i, { model, tint, vo, ...x }, spots); m.npc[f.id] = f; });
 }
 /** a crowd that keeps up with the player: whoever is left far behind takes up a new errand nearby, out of sight */
 const CROWD = [['woman3', drape(0), 'f1', { head: 'brass_pot_01' }], ['trader', { quilt: 0x2a6a78, sash: 0xa8782a, turban: 0xc2561c, dhoti: 0xd8cba4 }, 'm1', {}], ['woman2', { pallu: 0x245068, blouse: 0x7a4a16 }, 'f2', {}], ['youth', { dhoti: 0xb49a64, sash: 0x2e4a5a }, 'm2', {}], ['woman3', drape(3), 'f1', { head: 'wicker_basket_01' }], ['elder', { shawl: 0x6a5a2a }, 'm1', {}], ['levy', { turban: 0xcdbf9c, sash: 0x4a3a22, dhoti: 0xcfc2a2 }, 'g', { weapon: 'spear' }], ['woman', { pallu: 0x7a1c22, blouse: 0x2b5a4a }, 'f2', {}], ['trader', { quilt: 0x7a2a22, sash: 0x2a3a4a, turban: 0xd8c9a0, dhoti: 0xe0d6bc }, 'm2', {}], ['woman3', drape(4), 'f2', {}], ['youth', { dhoti: 0xc4b894, sash: 0x8a1c14 }, 'm1', { head: 'wicker_basket_01' }], ['mail', { sash: 0x5a1a14, dhoti: 0xb8ad92 }, 'g', { weapon: 'sword' }]];
 class Passer extends Folk {
   update(dt) {
-    const g = this.game, p = g.player.pos; if (!this.checked || Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 72) { if ((this.look = (this.look ?? Math.random()) - dt) > 0) { if (!this.checked) this.char.root.visible = false; return; } this.look = .8; if (!this.#near(p)) return; }
+    const g = this.game, p = g.player.pos; if (!g.free && !g.mission.finished && !inCity(p.x, p.z)) { this.char.root.visible = false; this.checked = false; return; } if (!this.checked || Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 72) { if ((this.look = (this.look ?? Math.random()) - dt) > 0) { if (!this.checked) this.char.root.visible = false; return; } this.look = .8; if (!this.#near(p)) return; }
     super.update(dt);
   }
   #near(p) {
-    const n = this.game.nav, S = []; for (let i = 0; i < 40 && S.length < 4; i++) { const a = Math.random() * 6.283, d = S.length ? 8 + Math.random() * 26 : 34 + Math.random() * 26, o = S[0] ?? [p.x, p.z], x = o[0] + Math.cos(a) * d, z = o[1] + Math.sin(a) * d; if (Math.abs(x) > 335 || Math.abs(z) > 335 || !n.free[n.cell(x, z)] || Math.abs(n.h[n.cell(x, z)]) > .5 || S.length && !n.path({ x: S[0][0], z: S[0][1] }, { x, z }, 2500)) continue; S.push([x, z, S.length % 2 ? 'idle' : 'idle2']); }
+    const n = this.game.nav, S = []; for (let i = 0; i < 40 && S.length < 4; i++) { const a = Math.random() * 6.283, d = S.length ? 8 + Math.random() * 26 : 34 + Math.random() * 26, o = S[0] ?? [p.x, p.z], x = o[0] + Math.cos(a) * d, z = o[1] + Math.sin(a) * d; if (!(inCity(x, z) || pathDist(x, z) < 4) || CAMPS.some(c => Math.hypot(c.x - x, c.z - z) < 34) || !n.free[n.cell(x, z)] || inCity(x, z) && Math.abs(n.h[n.cell(x, z)]) > .5 || S.length && !n.path({ x: S[0][0], z: S[0][1] }, { x, z }, 2500)) continue; S.push([x, z, S.length % 2 ? 'idle' : 'idle2']); }
     if (S.length < 2) return false; this.spots = S; this.k = 1; this.wait = 0; this.path = null; this.checked = true; this.pos.set(S[0][0], this.game.world.physics.floor(S[0][0], S[0][1]), S[0][1]); return true;
   }
 }

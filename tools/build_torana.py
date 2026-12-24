@@ -132,6 +132,10 @@ for x in PX:      # projections of the beam over each pillar, with paired colonn
 for s in(-1,1):   # garlands between the pairs, and on the short arm that carries the end block
     both('D',s*3.385,7.94,.465,.44,.43);both('D',s*5.02,7.94,.465,.24,.42,crop=(.12,0,.88,1))
 for i in range(7):both('D',(i-3)*.515,7.935,.465,.505,.445)
+# a solid heart behind the carved faces: without it the sky shows through the seams of the beam and the buds hang from nothing
+CX=[(-1.93,1.93,7.34),(-4.74,-1.9,7.44),(1.9,4.74,7.44)]
+for x0,x1,yb in CX:
+    P0=np.array([[x,y,z] for x in(x0,x1) for y in(yb,8.46) for z in(-.405,.405)],float);B.add('granite',P0,[[0,1,3],[0,3,2],[4,6,7],[4,7,5],[0,4,5],[0,5,1],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]])
 for i in range(7):  # lotus buds hanging beneath the middle span
     v,f=lathe([(0,.006),(.05,.035),(.12,.095),(.21,.165),(.29,.198),(.36,.195),(.42,.15),(.45,.105),(.47,.105),(.49,.165),(.53,.185),(.56,.185),(.59,.12),(.62,.12)],20);v[:,1]=v[:,1];B.add('granite',v+[(i-3)*.515,6.86,0],f)
     for k in range(8):t=k*np.pi/4;q=[(np.cos(t)*r*1.02+(i-3)*.515,6.86+y,np.sin(t)*r*1.02) for y,r in((.10,.08),(.21,.165),(.33,.198))]

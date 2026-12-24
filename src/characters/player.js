@@ -1,11 +1,11 @@
 // Mouli, a fictional guardsman of the Kakatiya court.
 import * as THREE from 'three';
 import { Fighter, wrap } from './fighter.js';
-import { FORT } from '../core/place.js';
+import { QUEEN } from '../core/place.js';
 
 export class Player extends Fighter {
   constructor(game) {
-    super(game, { model: FORT ? 'rudrama' : 'hero', tint: FORT ? { quilt: 0x6a1a20, dhoti: 0xe6d8b8, sash: 0xa06a1c, shawl: 0xb8862c } : undefined, always: true, hp: 100, poise: 46, weapon: 'sword', shield: true, damage: 1 });
+    super(game, { model: QUEEN ? 'rudrama' : 'hero', tint: QUEEN ? { quilt: 0x6a1a20, dhoti: 0xe6d8b8, sash: 0xa06a1c, shawl: 0xb8862c } : undefined, always: true, hp: 100, poise: 46, weapon: 'sword', shield: true, damage: 1 });
     this.canParry = true; this.combo = 0; this.buffer = null; this.regen = 0; this.aid = 3; this.charge = 0; this.weapons = ['sword', 'spear', 'bow', 'fists']; this.reachOut = 1.5; this.arrows = 24; this.voice = 1; this.quietFor = 9; this.char.sheath();
   }
   equip(w) { this.quietFor = 0; this.arm(w, w === 'sword'); for (const o of this.char.spare ?? []) o.visible = w !== 'sword'; this.drawn = 0; if (this.quiver) for (const o of this.quiver) o.visible = w === 'bow'; this.game.audio.draw(this.pos); }

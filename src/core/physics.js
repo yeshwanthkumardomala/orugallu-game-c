@@ -1,5 +1,6 @@
 // Collision for walking characters: upright cylinders against boxes, posts, ramps and terrain.
 // (Rapier was evaluated; see docs/ARCHITECTURE_REFERENCE.md for why this lighter solver was chosen.)
+import { O } from '../world/plan.js';
 const CELL = 4, key = (i, j) => i * 4096 + j;
 
 export class Physics {
@@ -25,7 +26,7 @@ export class Physics {
   }
 
   /** where someone set down at x, z would stand: the temple floors, a plinth, or the ground */
-  floor(x, z) { const temple = Math.abs(x) < 17.4 && Math.abs(z) < 17.4; return this.support(x, z, temple ? 2.05 : Math.max(.3, this.terrain.height(x, z)), .36, 0); }
+  floor(x, z) { const temple = Math.abs(x) < 17.4 && Math.abs(z) < 17.4 || Math.abs(x - O.x) < 17.4 && Math.abs(z - O.z) < 17.4; return this.support(x, z, temple ? 2.05 : Math.max(.3, this.terrain.height(x, z)), .36, 0); }
 
   #onRamp(x, z) { return this.ramps.some(p => Math.abs(x - p.x) <= p.hw && z >= p.z0 - .5 && z <= p.z0 + p.len + .2); }
 

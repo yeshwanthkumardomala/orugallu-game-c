@@ -46,3 +46,7 @@ Tested in headless Chromium with **software graphics on a 2-core server**. Logic
 - Firefox and Safari.
 - How it sounds. The audio code ran without errors but nobody has listened to it.
 - Real play time. The automatic player needs about 5 minutes because it never looks around or reads. The 15 to 30 minute target is an unmeasured estimate for people.
+
+## Joined map, 24 December 2026 (headless Chromium, software rendering)
+
+world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16 (one test now starts from a level chest), checks 25/25, touch: no errors. A full computer playthrough of chapter one at skill .4 finished with no deaths. Not tested: real frame rate, real phones or controllers, Firefox, Safari, sound by ear.

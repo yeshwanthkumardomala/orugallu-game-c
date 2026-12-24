@@ -1,17 +1,16 @@
 // Loads every model and texture once, reports real progress, and works both from a server and from the single-file build.
 import * as THREE from 'three';
-import { FORT } from './place.js';
+import { QUEEN } from './place.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const MODELS = ['gods', 'gods_lo', 'temple', 'temple_lo', 'namaqualand_boulder_02_lo', 'rock_moss_set_01_lo', 'site', 'weapons', 'flora', 'anims', 'hero', 'soldier', 'soldier_1', 'noble', 'noble_1', 'elder', 'elder_1', 'woman', 'woman_1', 'raider1', 'raider1_1', 'raider2', 'raider2_1', 'champ', 'champ_1', 'bhima', 'bhima_1', 'youth', 'youth_1', 'woman2', 'woman2_1', 'woman3', 'woman3_1', 'mail', 'mail_1', 'levy', 'levy_1', 'trader', 'trader_1',
   'namaqualand_boulder_02', 'rock_moss_set_01', 'stone_fire_pit', 'brass_pot_01', 'brass_pot_02', 'brass_vase_03', 'planter_pot_clay', 'wicker_basket_01', 'wooden_bucket_01', 'dead_tree_trunk'];
-const FORT_SKIP = /^(site|raider|champ|hero|noble|gods$)/, FORT_ADD = ['fort', 'torana', 'torana_lo', 'rudrama', 'rudrama_1', 'gods', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock'].map(n => 'city_' + n)];
-if (FORT) { const keep = MODELS.filter(n => !FORT_SKIP.test(n)); MODELS.length = 0; MODELS.push(...keep, ...FORT_ADD); }
+MODELS.push('fort', 'torana', 'torana_lo', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock', 'camp', 'bhadra'].map(n => 'city_' + n)); if (QUEEN) MODELS.push('rudrama', 'rudrama_1');
 const TILES = ['rock_surface', 'red_dirt_mud_01', 'red_laterite_soil_stones', 'grass_ground', 'dry_ground_rocks', 'withered_grass', 'leaves_forest_ground', 'palm_bark', 'weathered_planks', 'thatch_roof_angled', 'clay_plaster', 'brown_leather', 'cotton_jersey', 'trim'];
 const SINGLE = ['leaf', 'plants', 'palm', 'sky'];
-const DATA = FORT ? ['anims', 'temple', 'fort', 'torana', 'city'] : ['anims', 'temple', 'site']; if (FORT) TILES.push('torana');
+const DATA = ['anims', 'temple', 'site', 'fort', 'torana', 'city']; TILES.push('torana');
 
 export async function bytes(path, onBytes) {
   const embedded = globalThis.__ASSETS__?.[path];

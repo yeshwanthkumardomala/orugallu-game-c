@@ -1,8 +1,7 @@
 // Shared look of the game: stone with light baked in Blender, wind-blown foliage, terrain blend, and the two-shadow sun.
 import * as THREE from 'three';
-import { FORT } from '../core/place.js';
 
-export const SUN_DIR = FORT ? new THREE.Vector3(-.66, .47, .59).normalize() : new THREE.Vector3(0.6998, 0.4067, 0.5874).normalize();
+export const SUN_DIR = new THREE.Vector3(0.6998, 0.4067, 0.5874).normalize();
 export const time = { value: 0 };
 
 /* Sun light 0 holds buildings and trees (drawn once, then kept), light 1 holds people (drawn every frame).
@@ -49,6 +48,7 @@ const BAKED = /* glsl */`
 #include <lights_fragment_end>
 { vec3 irr = vColor.rgb * vColor.rgb * 2.5; float l = max( dot( irr, vec3( .3, .5, .2 ) ), 1e-4 );
   irr *= pow( l, -.62 ) * .70;                       /* the eye opens up in the dark hall */
+  irr += vec3( .30, .245, .18 ) * ( 1. - smoothstep( .0, .30, l ) );   /* lamplight and bounce that the bake leaves out */
   reflectedLight.indirectDiffuse = irr * diffuseColor.rgb;
   reflectedLight.indirectSpecular *= smoothstep( .0, .4, l ); }`;
 
@@ -113,7 +113,7 @@ export function ground(T) {
         float big = texture2D( a, p * .0091 ).g * 2.2, mid = texture2D( b, p.yx * .021 + .4 ).g * 2.;
         vec3 dirt = two( a, p * .31 ) * 2.9, stones = mix( vec3( .21 ), two( b, p * .36 ) * 3.0, .5 ), rocks = two( r, p * .27 ) * 3.0, grass = mix( two( h, p * .30 ) * 3.4, two( c, p * .42 ) * 4.2, smoothstep( .75, 1.25, mid ) ), litter = two( l, p * .40 ) * 3.2;
         vec3 swept = mix( vec3( .23, .22, .20 ), texture2D( a, p * .12 ).rgb * 1.3, .55 ) * ( .93 + .07 * sin( ( p.x * .8 + p.y * .5 + texture2D( a, p * .05 ).g * 5. ) * 5. ) );
-        float yard = ${FORT ? '0. *' : ''} step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
+        float yard = step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
         vec3 col = mix( mix( stones, rocks, smoothstep( .8, 1.2, big ) ), dirt, clamp( w.r * 1.2 + n - .2, 0., 1. ) ); col = mix( col, swept, yard * smoothstep( .55, 1.0, mid + .25 ) * .8 ); col = mix( col, col * vec3( 1.16, 1.06, .96 ), w.r );
         col = mix( col, grass * vec3( 1.18, 1.04, .62 ), gr * .85 ); col = mix( col, litter * vec3( 1.1, .92, .72 ), smoothstep( .3, .8, w.b + ( n - .3 ) ) * .8 );
         { float lm = dot( col, vec3( .4, .4, .2 ) ); col = mix( col, lm * mix( vec3( 1.62, 1.12, .74 ), vec3( 1.30, 1.16, .74 ), gr ), .82 ) * 1.32 * mix( vec3( .84, .80, .78 ), vec3( 1.14, 1.12, 1.06 ), clamp( big * .55 + mid * .25, 0., 1. ) ); } diffuseColor.rgb = col * mix( .85, 1.15, texture2D( b, p * .011 ).g * 2. );

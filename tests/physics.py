@@ -14,6 +14,7 @@ at(-8.0,31.0,-1.57);lab=s.e("G.interact.near?.label()");ok('offers to pick up',l
 key('KeyW',1.2);ok('walks while carrying',s.e("!!G.player.carrying"));at(0,36,0);s.run(.3);pic();lab=s.e("G.interact.near?.label()");ok('offers to put down',lab=='Put down',lab)
 key('KeyE');s.run(1.4);p=s.e("(()=>{const o=G.rigid.props.map(p=>[p.kind,p.pos.x,p.pos.y,p.pos.z]).filter(p=>Math.hypot(p[1],p[3]-36.7)<.7);return o})()");ok('stands where it was put',len(p)==1 and not s.e("!!G.player.carrying"),p);pic()
 # stack on the chest
+s.e("(()=>{const c=G.rigid.props.filter(p=>p.kind==='crate'&&p.pos.x<0&&p.pos.x>-40).sort((a,b)=>b.pos.y-a.pos.y)[0];c.body.setTranslation({x:-4,y:.3,z:33},true);c.body.setRotation({x:0,y:0,z:0,w:1},true)})();0");s.run(1) # a level chest on open ground
 c=s.e("(()=>{const c=G.rigid.props.filter(p=>p.kind==='crate'&&p.pos.x<0&&p.pos.x>-40).sort((a,b)=>b.pos.y-a.pos.y)[0];return [c.pos.x,c.pos.z,c.pos.y+c.hy]})()")
 s.e("G.player.lift(G.rigid.props.find(p=>p.kind==='pot'))");s.run(1.4);at(c[0]+.68,c[1],-1.57);key('KeyE');s.run(1.2);q=s.e("(()=>{const p=G.rigid.props.find(p=>p.kind==='pot');return [p.pos.x,p.pos.z,p.pos.y-p.hy]})()");ok('a pot can be stood on a chest',abs(q[2]-c[2])<.08 and abs(q[0]-c[0])<.4,[c,q]);pic()
 # throw and break

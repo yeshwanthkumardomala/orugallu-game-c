@@ -1,5 +1,5 @@
-// Which part of Orugallu is loaded: the temple of chapter one, or the fort. Changing place reloads the page.
-let p = 'temple';
-try { p = new URLSearchParams(location.search).get('place') || sessionStorage.getItem('orugallu.place') || 'temple'; } catch { /* storage blocked: start at the temple */ }
-export const FORT = p === 'fort';
-export function travel(place, go) { sessionStorage.setItem('orugallu.place', place); if (go) sessionStorage.setItem('orugallu.go', go); location.reload(); }
+// Everything lies on one map now. The only choice kept between loads is whom free play is walked as: Mouli, or Rudrama Devi.
+let as = 'mouli';
+try { as = new URLSearchParams(location.search).get('as') || sessionStorage.getItem('orugallu.as') || 'mouli'; } catch { /* storage blocked: Mouli */ }
+export const QUEEN = as === 'rudrama';
+export function playAs(who, go) { try { sessionStorage.setItem('orugallu.as', who); if (go) sessionStorage.setItem('orugallu.go', go); } catch { /* the choice is simply not kept */ } location.reload(); }

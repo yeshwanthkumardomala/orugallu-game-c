@@ -76,3 +76,9 @@ Photographs studied, none copied into the game: Wikimedia Commons "Kakatiya Kala
 - **From the record:** a stone ring with four gates and a moat; four roads from the gates to the Svayambhu temple in the middle; quarters (vadas) by craft; water tanks inside; the single rock, Ekashila, beside a tank in the southern part ([Warangal Fort](https://en.wikipedia.org/wiki/Warangal_Fort), [state textbook, chapter 14](https://cdn1.byjus.com/wp-content/uploads/2020/01/AP-Board-Class-7-Social-Science-Chapter-14.pdf)).
 - **Shortened:** the ring is 480 m across instead of about 1,210 m, and eight-sided instead of round.
 - **Our reconstruction:** the exact place of each quarter, the lanes, all houses, workshops, wells, the steps and shrine on the rock. The outer earth wall (about 2.4 km across) is not shown.
+
+## The joined map (December 2026)
+
+`src/world/real.js` holds the published latitude and longitude of every place, read from kakatiya.info, Wikipedia and Mapcarta. `docs/real-map.png` is drawn from it to scale. The game map keeps the true directions and cuts distances to one fifth; the fort is about 37% of its real width.
+
+Our reconstruction, not record: the small shrines on Padmakshi, at Siddhesvara and at Mattewada, the Bhadrakali shrine, the shape of the lake, the heights of the hills, the line of the mud banks and of the temple road, all houses and lanes, and the robber camps. Aggalayya Gutta is moved about 18 game metres to clear the village; the Jain carvings are not shown yet. No Kakatiya record of Nakkalagutta was found. Bhadrakali's founding is disputed.

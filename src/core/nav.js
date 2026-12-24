@@ -1,18 +1,19 @@
 // Grid pathfinding (A*, one-metre cells) built from the same colliders the characters use.
 import { BOUNDS } from '../world/terrain.js';
+import { O } from '../world/plan.js';
 const W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0;
 
 export class Nav {
   constructor(physics) { this.ph = physics; this.h = new Float32Array(W * H); this.free = new Uint8Array(W * H); this.build(); }
 
   build(x0 = 0, z0 = 0, x1 = W, z1 = H) {
-    const ph = this.ph;
+    const ph = this.ph; if (!this.busy) { const B = this.busy = new Uint8Array(W * H); for (const b of ph.boxes) for (let j = Math.max(0, Math.floor(b.z - b.hz - 1.2 - BOUNDS.z0)); j <= Math.min(H - 1, b.z + b.hz + 1.2 - BOUNDS.z0); j++) for (let i = Math.max(0, Math.floor(b.x - b.hx - 1.2 - BOUNDS.x0)); i <= Math.min(W - 1, b.x + b.hx + 1.2 - BOUNDS.x0); i++) B[j * W + i] = 1; }
     for (let j = Math.max(0, z0); j < Math.min(H, z1); j++) for (let i = Math.max(0, x0); i < Math.min(W, x1); i++) {
       const x = BOUNDS.x0 + i + .5, z = BOUNDS.z0 + j + .5, k = j * W + i;
-      let y = ph.terrain.height(x, z);
+      let y = ph.terrain.height(x, z); if (!this.busy[k] && x0 === 0 && z0 === 0 && x1 === W) { this.h[k] = y; this.free[k] = ph.terrain.slope(x, z) < .9 ? 1 : 0; continue; }
       for (let n = 0; n < 6; n++) { const q = ph.support(x, z, y, .5, 0); if (q <= y + .001) break; y = q; }
-      const court = Math.abs(x) < 17 && Math.abs(z) < 17; // platform and hall floors are reached by the stairs
-      if (court) { y = Math.max(y, ph.support(x, z, 1.2, .3, 0)); if (Math.abs(x) < 7.4 && Math.abs(z) < 7.4 || Math.abs(x) < 4.7 && z > 7 && z < 12) y = Math.max(y, ph.support(x, z, 2, .3, 0)); }
+      const cx = x > 200 ? x - O.x : x, cz = x > 200 ? z - O.z : z, court = Math.abs(cx) < 17 && Math.abs(cz) < 17; // platform and hall floors are reached by the stairs
+      if (court) { y = Math.max(y, ph.support(x, z, 1.2, .3, 0)); if (Math.abs(cx) < 7.4 && Math.abs(cz) < 7.4 || Math.abs(cx) < 4.7 && cz > 7 && cz < 12) y = Math.max(y, ph.support(x, z, 2, .3, 0)); }
       this.h[k] = y;
       this.free[k] = ph.terrain.slope(x, z) < .9 && !ph.near(x, z).some(b => b.on && !b.camOnly && b.y1 > y + .45 && b.y0 < y + 1.5 && Math.abs(x - b.x) < b.hx + .38 && Math.abs(z - b.z) < b.hz + .38) ? 1 : 0;
     }

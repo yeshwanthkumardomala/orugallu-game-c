@@ -72,7 +72,7 @@ export class Renderer {
     if (Math.abs(n - this.scale) > .02) { this.scale = n; this.resize(); }
   }
   render(indoor, hurt, fade, dt) {
-    const target = 1.05 + indoor * 1.75; this.exposure += (target - this.exposure) * Math.min(1, dt * 1.6); this.r.toneMappingExposure = this.exposure;
+    const target = 1.05 + indoor * 1.5; this.exposure += (target - this.exposure) * Math.min(1, dt * 1.6); this.r.toneMappingExposure = this.exposure;
     this.r.info.reset();
     if (this.composer) { const u = this.grade.uniforms; u.uHurt.value = hurt; u.uFade.value = fade; u.uTime.value = (u.uTime.value + dt) % 7; this.composer.render(dt); } else this.r.render(this.scene, this.camera);
   }
