@@ -1,10 +1,12 @@
 // Puts the whole place together: temple, site, ground, trees, boulders, props, sky, sun and fire.
+import { blocks } from './blocks.js';
+import { Glow, Lamps } from './lamps.js';
 import * as THREE from 'three';
 import { Terrain, BOUNDS, RAID, WELL, pathDist, noise, fbm, built, PATHS } from './terrain.js';
 import { inCity, O, LAKE, BHADRA, CAMPS, HILLS, SIDDHA, MATTE, VILLAGE } from './plan.js';
 import { Physics } from '../core/physics.js';
 import { AREA } from './areas.js';
-import { bakedStone, foliage, ground, SUN_DIR, time, LIGHT } from './materials.js';
+import { bakedStone, foliage, ground, SUN_DIR, time, LIGHT, sunMap } from './materials.js';
 import { Day } from './day.js';
 
 const rnd = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -39,7 +41,7 @@ export class World {
     const env = T.env, s = this.scene;
     s.environment = env; s.environmentIntensity = .62; s.environmentRotation.set(0, -.2, 0);
     s.fog = new THREE.FogExp2(0xc3b29d, .0036);
-    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { t: { value: T.sky }, sun: { value: SUN_DIR }, off: LIGHT.off, tint: LIGHT.tint, haze: LIGHT.haze, night: LIGHT.night, dusk: LIGHT.dusk, glow: LIGHT.glow },
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { t: { value: T.sky }, sun: { value: SUN_DIR }, off: LIGHT.off, tint: LIGHT.tint, haze: LIGHT.haze, night: LIGHT.night, dusk: LIGHT.dusk, glow: LIGHT.glow },
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */`uniform sampler2D t; uniform vec3 sun, tint, haze; uniform float off, night, glow, dusk; varying vec3 d;
         float hh( vec3 p ) { return fract( sin( dot( p, vec3( 12.9, 78.2, 37.7 ) ) ) * 43758.5 ); }
@@ -52,16 +54,16 @@ export class World {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); this.sky.frustumCulled = false; this.sky.renderOrder = -10; s.add(this.sky);
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), m); this.sky.frustumCulled = false; this.sky.renderOrder = 10; s.add(this.sky);
   }
 
   _sun() {
     const mk = (i, size, range) => {
-      const l = new THREE.DirectionalLight(0xffdcb6, i); l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.bias = -.00035; l.shadow.normalBias = .035; l.shadow.radius = 1.6;
+      const l = new THREE.DirectionalLight(0xffdcb6, i); l.castShadow = true; sunMap(l, size); l.shadow.bias = -.00035; l.shadow.normalBias = .035; l.shadow.radius = 1.6;
       Object.assign(l.shadow.camera, { left: -range, right: range, top: range, bottom: -range, near: 1, far: 260 }); this.scene.add(l, l.target); return l;
     };
     this.sunStatic = mk(5.2, this.q.staticShadow, 50); this.sunLive = mk(1e-4, this.q.liveShadow, 13);
-    this.sunStatic.shadow.autoUpdate = false; this.staticKey = '';
+    this.sunStatic.shadow.autoUpdate = false; this.staticKey = ''; this.lamps_ = new Lamps(this.scene, this.q.lamps ?? 3);
   }
 
   /** keep the sun shadows around the player; the big building shadow is only redrawn when they walk into a new block */
@@ -69,7 +71,7 @@ export class World {
     const cell = 22, kx = Math.round(focus.x / cell), kz = Math.round(focus.z / cell), k = kx + ',' + kz + ',' + this.day.step;
     const st = this.staticKey !== k;
     if (st) { this.staticKey = k; this.sunStatic.target.position.set(kx * cell, 0, kz * cell); this.sunStatic.position.copy(this.sunStatic.target.position).addScaledVector(SUN_DIR, 120); this.sunStatic.shadow.needsUpdate = true; }
-    for (const m of this.statics) m.castShadow = st; // people-only on ordinary frames
+    if (st || this.wasSt) for (const m of this.statics) m.castShadow = st; this.wasSt = st; // people-only on ordinary frames
     this.sunLive.shadow.autoUpdate = true;
     this.sunLive.target.position.set(Math.round(focus.x * 10) / 10, focus.y, Math.round(focus.z * 10) / 10); this.sunLive.position.copy(this.sunLive.target.position).addScaledVector(SUN_DIR, 60);
   }
@@ -112,7 +114,7 @@ export class World {
     src.traverse(o => {
       if (!o.isMesh || o.material.name === 'sanctum') return;
       const mat = mats[o.material.name || o.name] ?? mats[o.name]; if (!mat) throw new Error('no material for ' + o.name);
-      const m = new THREE.Mesh(o.geometry, mat); m.applyMatrix4(o.matrixWorld); m.name = o.name; m.receiveShadow = true; m.castShadow = cast; if (cast && !['trim', 'trimdark', 'inscr'].includes(o.material.name)) this.statics.push(m); g.add(m);
+      for (const geo of o.geometry.index?.count > 12000 ? blocks(o, 9) : [o.geometry]) { const m = new THREE.Mesh(geo, mat); m.applyMatrix4(o.matrixWorld); m.name = o.name; m.receiveShadow = true; m.castShadow = cast; if (cast && !['trim', 'trimdark', 'inscr'].includes(o.material.name)) this.statics.push(m); g.add(m); }
     });
     this.scene.add(g); return g;
   }
@@ -245,8 +247,8 @@ export class World {
     const F0 = this.assets.data.temple.F0;
     for (const [n, x, z, s] of [['brass_pot_01', -8.3, 1.25, .9], ['brass_vase_03', -8.3, -1.3, 1.5], ['brass_pot_02', -8.05, 1.0, .8], ['brass_pot_01', 8.3, 1.25, .8], ['brass_pot_01', 1.3, -8.3, .8]]) put(n, x, z, s, 0, F0);
     for (const [x, z] of [[-8.25, 1.75], [-8.25, -1.75], [8.25, 1.75], [8.25, -1.75], [1.75, -8.25], [-1.75, -8.25]]) { const l = new THREE.Mesh(this._lampGeo ??= new THREE.LatheGeometry([[0, 0], [.17, 0], [.18, .03], [.06, .06], [.035, .3], [.05, .34], [.035, .38], [.03, .82], [.05, .86], [.05, .9], [.15, .95], [.17, .99], [.15, .985], [.0, .96]].map(p => new THREE.Vector2(...p)), 24), this._brass ??= new THREE.MeshStandardMaterial({ color: 0xb98b3e, metalness: 1, roughness: .34 })); l.position.set(x, F0, z); l.castShadow = true; this.statics.push(l); this.scene.add(l); this.fire(x, F0 + 1.0, z, .09, true); }
-    this.hallLights = [[-7, 3.2, 0], [7, 3.2, 0], [0, 3.2, -5]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffb374, 14, 13, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; });
-    this.fireLight = new THREE.PointLight(0xff8a3a, 0, 15, 1.7); this.scene.add(this.fireLight);
+    this.hallLights = [[-7, 3.2, 0], [7, 3.2, 0], [0, 3.2, -5]].map(([x, y, z]) => { const l = new Glow(0xffb374, 14, 13, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; });
+    this.fireLight = new Glow(0xff8a3a, 0, 15, 1.7); this.scene.add(this.fireLight);
   }
 
   /** the deities: Shiva west, Vishnu north, Surya east, and Ganesha by the north wall of the hall */
@@ -262,7 +264,7 @@ export class World {
       const c = Math.cos(g.a), s = Math.sin(g.a); for (const e of g.n === 'ganesha' ? [-.62, .62] : [-1.05, 1.05]) { const fx = g.x + c * e + s * .75, fz = g.z - s * e + c * .75; const l = new THREE.Mesh(this._lampGeo, this._brass); l.scale.setScalar(.62); l.position.set(fx, F0, fz); this.scene.add(l); this.fire(fx, F0 + .62, fz, .07, true); }
     }
     this.physics.box(-5.6, -6.6, .62, .55, F0 - .2, F0 + 1.5);
-    this.altarLight = new THREE.PointLight(0xffc890, 0, 7, 1.5); this.scene.add(this.altarLight);
+    this.altarLight = new Glow(0xffc890, 0, 7, 1.5); this.scene.add(this.altarLight);
   }
 
   fire(x, y, z, size, lit) {
@@ -314,10 +316,11 @@ export class World {
     this.treeT = (this.treeT ?? 0) - dt; if (this.treeT <= 0) { this.treeT = .6; this._placeTrees(cam); }
     this._growGrass(focus); this._fly();
     const home = !AREA && focus.x < 200; this.motes.visible = home && this.indoor(focus) > 0;
-    const fl = .85 + .15 * Math.sin(time.value * 11) * Math.sin(time.value * 7.3); const hx = home ? 0 : O.x, hz = home ? 0 : O.z; this.hallLights.forEach((l, i) => { l.position.x = [-7, 7, 0][i] + hx; l.position.z = [0, 0, -5][i] + hz; l.visible = Math.abs(focus.x - hx) < 26 && Math.abs(focus.z - hz) < 26; l.intensity = 14 * fl; });
+    const fl = .85 + .15 * Math.sin(time.value * 11) * Math.sin(time.value * 7.3); const hx = home ? 0 : O.x, hz = home ? 0 : O.z; this.hallLights.forEach((l, i) => { l.position.x = [-7, 7, 0][i] + hx; l.position.z = [0, 0, -5][i] + hz; l.intensity = Math.abs(focus.x - hx) < 26 && Math.abs(focus.z - hz) < 26 ? 14 * fl : 0; });
     let al = this.altars[0] ?? NONE, ad = 1e9; for (const g of [...this.altars, ...this.altars2 ?? []]) { const d = Math.hypot(g.x - focus.x, g.z - focus.z); g.obj.visible = d < 34; if (d < ad) { ad = d; al = g; } }
     this.altarLight.position.set(al.x + Math.sin(al.a) * 2.7 + Math.cos(al.a) * .3, (al.y ?? this.assets.data.temple?.F0 ?? 0) + 1.75, al.z + Math.cos(al.a) * 2.7 - Math.sin(al.a) * .3); this.altarLight.intensity = ad < 14 ? 12 * fl : 0;
     let best = null, bd = 16 + this.day.night * 8; for (const f of this.fires) if (f.m.visible && f.size > .12) { const d = Math.hypot(f.x - focus.x, f.z - focus.z); if (d < bd) { bd = d; best = f; } }
     if (best) { this.fireLight.position.set(best.x, best.y + .6, best.z); this.fireLight.intensity = (best.size > .3 ? 16 : 5) * fl * (1 + this.day.night * .4); } else this.fireLight.intensity = 0;
+    this.lamps_.update(dt || .016, focus);
   }
 }

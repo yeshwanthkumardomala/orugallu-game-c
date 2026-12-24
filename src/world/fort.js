@@ -1,4 +1,5 @@
 // Warangal Fort: the temple centre with its four toranas, the market street, the west wall, gate and moat.
+import { blocks } from './blocks.js';
 import * as THREE from 'three';
 import { World, LOOSE } from './world.js';
 import { ring, TURNS, turn, TANK, LOTS, O, LAKE, BHADRA, CAMPS, HILLS, SIDDHA, MATTE, VILLAGE } from './plan.js';
@@ -8,12 +9,6 @@ import { bakedStone, time } from './materials.js';
 export const TORANAS = [{ id: 't_n', x: 0, z: -75, ry: 0 }, { id: 't_e', x: 66, z: 0, ry: Math.PI / 2 }, { id: 't_s', x: 0, z: 75, ry: 0 }, { id: 't_w', x: -66, z: 0, ry: Math.PI / 2 }].map(q => ({ ...q, x: q.x + O.x, z: q.z + O.z }));
 
 /** cut one long mesh into blocks so that only what the camera sees is drawn */
-function blocks(mesh, size) {
-  const g = mesh.geometry, p = g.attributes.position, I = g.index.array, m = mesh.matrixWorld, cells = new Map(), v = new THREE.Vector3();
-  for (let i = 0; i < I.length; i += 3) { v.fromBufferAttribute(p, I[i]).applyMatrix4(m); const k = Math.floor(v.x / size) + ',' + Math.floor(v.z / size); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push(I[i], I[i + 1], I[i + 2]); }
-  return [...cells.values()].map(ix => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(ix); const b = new THREE.Box3(); for (const i of ix) b.expandByPoint(v.fromBufferAttribute(p, i)); o.boundingBox = b; o.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return o; });
-}
-
 export class Fort extends World {
   /** the temple in the middle of the city borrows the building of the Thousand Pillar Temple */
   _temple(T) {
@@ -38,7 +33,7 @@ export class Fort extends World {
     // the four toranas: two levels of detail, stone colour from modern photographs
     const n = T.rock_surface_n, r = T.rock_surface_d, tm = { granite: bakedStone(r, n, { color: 0xe9edf2, scale: .8, bump: .6, stain: .6 }), statue: bakedStone(r, n, { color: 0xc3cbcd, scale: 1.4, stain: 0, bump: .35 }), trimtor: bakedStone(r, n, { color: 0xa5a8ab, uvd: T.torana_d, uvn: T.torana_n }) };
     const M = new THREE.Matrix4(); this.gates = TORANAS.map(q => { const t = { ...q, x: q.x - O.x, z: q.z - O.z };
-      M.makeRotationY(t.ry).setPosition(t.x, 0, t.z); const lod = ['torana', 'torana_lo'].map((k, i) => { const g = new THREE.Group(), s = this.assets.gltf[k].scene; s.updateMatrixWorld(true); s.traverse(o => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, tm[o.material.name]); m.applyMatrix4(o.matrixWorld); m.applyMatrix4(M); m.receiveShadow = m.castShadow = true; if (i) this.statics.push(m); g.add(m); }); root.add(g); return g; });
+      M.makeRotationY(t.ry).setPosition(t.x, 0, t.z); const lod = ['torana', 'torana_far'].map((k, i) => { const g = new THREE.Group(), s = this.assets.gltf[k].scene; s.updateMatrixWorld(true); s.traverse(o => { if (!o.isMesh) return; const m = new THREE.Mesh(o.geometry, tm[o.material.name]); m.applyMatrix4(o.matrixWorld); m.applyMatrix4(M); m.receiveShadow = m.castShadow = true; if (i) this.statics.push(m); g.add(m); }); root.add(g); return g; });
       for (const [x, z, hx, hz, y0, y1] of this.assets.data.torana.col) t.ry ? ph.box(t.x + z, t.z - x, hz, hx, y0, y1) : ph.box(t.x + x, t.z + z, hx, hz, y0, y1); return { ...q, lod };
     });
     // water in the moat
@@ -93,7 +88,7 @@ export class Fort extends World {
   update(dt, focus, cam) {
     super.update(dt, focus, cam);
     if (this.temple2) { const d = Math.hypot(cam.x - O.x, cam.z - O.z) > this.q.templeNear; this.temple2.visible = !d || this.sunStatic.shadow.needsUpdate; this.temple2Lo.visible = d && !this.temple2.visible; }
-    let best = null, bd = this.q.temple === 'lo' ? 26 : 60; for (const g of this.gates) { const d = Math.hypot(g.x - cam.x, g.z - cam.z); if (d < bd) { bd = d; best = g; } }
+    let best = null, bd = 95; for (const g of this.gates) { const d = Math.hypot(g.x - cam.x, g.z - cam.z); if (d < bd) { bd = d; best = g; } }
     for (const g of this.gates) { g.lod[0].visible = g === best; g.lod[1].visible = g !== best || this.sunStatic.shadow.needsUpdate; }
   }
 }

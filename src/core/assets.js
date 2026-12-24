@@ -8,9 +8,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 const MODELS = ['gods', 'gods_lo', 'temple', 'temple_lo', 'namaqualand_boulder_02_lo', 'rock_moss_set_01_lo', 'site', 'weapons', 'flora', 'anims', 'hero', 'soldier', 'soldier_1', 'noble', 'noble_1', 'elder', 'elder_1', 'woman', 'woman_1', 'raider1', 'raider1_1', 'raider2', 'raider2_1', 'champ', 'champ_1', 'bhima', 'bhima_1', 'youth', 'youth_1', 'woman2', 'woman2_1', 'woman3', 'woman3_1', 'mail', 'mail_1', 'levy', 'levy_1', 'trader', 'trader_1',
   'namaqualand_boulder_02', 'rock_moss_set_01', 'stone_fire_pit', 'brass_pot_01', 'brass_pot_02', 'brass_vase_03', 'planter_pot_clay', 'wicker_basket_01', 'wooden_bucket_01', 'dead_tree_trunk'];
-MODELS.push('horse', 'elephant', 'dog', 'cow', 'myna', 'peacock'); MODELS.push('fort', 'torana', 'torana_lo', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock', 'camp', 'bhadra'].map(n => 'city_' + n)); if (QUEEN) MODELS.push('rudrama', 'rudrama_1');
+MODELS.push('horse', 'elephant', 'dog', 'cow', 'myna', 'peacock'); MODELS.push('fort', 'torana', 'torana_far', ...['h1', 'h2', 'court', 'weave', 'smith', 'potter', 'well', 'grain', 'shrine', 'wall', 'rock', 'camp', 'bhadra'].map(n => 'city_' + n)); if (QUEEN) MODELS.push('rudrama', 'rudrama_1');
 const TILES = ['rock_surface', 'red_dirt_mud_01', 'red_laterite_soil_stones', 'grass_ground', 'dry_ground_rocks', 'withered_grass', 'leaves_forest_ground', 'palm_bark', 'weathered_planks', 'thatch_roof_angled', 'clay_plaster', 'brown_leather', 'cotton_jersey', 'trim'];
 const SINGLE = ['leaf', 'plants', 'palm', 'sky'];
+const LITE = ['site', 'fort', 'torana']; // these have a lighter twin of the same shape
 const DATA = ['anims', 'temple', 'site', 'fort', 'torana', 'city']; TILES.push('torana');
 
 if (AREA) { // a far place brings its own temple or lake, and leaves the city at home
@@ -36,14 +37,15 @@ export async function bytes(path, onBytes) {
 
 export class Assets {
   gltf = {}; tex = {}; data = {};
-  constructor(maxTex = 0) { this.maxTex = maxTex; }
+  constructor(q = {}) { this.maxTex = q.tex ?? 0; this.aniso = q.aniso ?? 8; this.lo = q.temple === 'lo'; }
 
   async load(onProgress) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await MeshoptDecoder.ready;
+    const spare = new Set(this.lo ? MODELS.filter(n => MODELS.includes(n + '_lo')) : []); // light settings never fetch the finest models
     const jobs = [
       ...DATA.map(n => async () => { this.data[n] = JSON.parse(new TextDecoder().decode(await bytes(`m/${n}.json`, () => {}))); }),
-      ...MODELS.map(n => async () => { this.gltf[n] = await loader.parseAsync(await bytes(`m/${n}.glb`, () => {}), ''); if (this.maxTex) await this.#shrink(this.gltf[n].scene);
+      ...MODELS.filter(n => !spare.has(n)).map(n => async () => { this.gltf[n] = await loader.parseAsync(await bytes(`m/${this.lo && LITE.includes(n) && !(n === 'torana' && this.maxTex > 512) ? n + '_lo' : n}.glb`, () => {}), ''); if (this.maxTex) await this.#shrink(this.gltf[n].scene);
         if (n === 'weapons') { const s = this.gltf[n].scene, all = []; s.traverse(o => { if (o.name && o !== s && !(o.parent && all.includes(o.parent))) all.push(o); }); for (const o of all) { const g = new THREE.Group(); g.name = o.name; o.name = ''; o.parent.add(g); g.add(o); } } }),
       ...TILES.flatMap(n => ['d', 'n'].map(k => async () => { this.tex[`${n}_${k}`] = await this.#texture(`t/${n}_${k}.webp`, k === 'd', true); })),
       ...SINGLE.map(n => async () => { this.tex[n] = await this.#texture(`t/${n}.webp`, n !== 'sky', false); }),
@@ -52,6 +54,7 @@ export class Assets {
     let done = 0;
     const queue = jobs.slice(), worker = async () => { while (queue.length) { await queue.shift()(); onProgress(++done / jobs.length); } };
     await Promise.all(Array.from({ length: 6 }, worker));
+    for (const n of spare) this.gltf[n] = this.gltf[n + '_lo'];
     return this;
   }
 
@@ -67,7 +70,7 @@ export class Assets {
     t.flipY = false;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     if (tile) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 8;
+    t.anisotropy = this.aniso;
     t.needsUpdate = true;
     return t;
   }

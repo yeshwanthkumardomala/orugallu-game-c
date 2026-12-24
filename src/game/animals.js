@@ -37,7 +37,7 @@ export class Beast {
     this.root.rotation.set(0, this.yaw, 0);
   }
   /** true when it is worth moving at all */
-  seen(far = 130) { const c = this.g.view.camera.position, d = Math.hypot(c.x - this.pos.x, c.z - this.pos.z), on = d < far; this.root.visible = on && (d < 14 || !this.g.world.camDir || (this.pos.x - c.x) * this.g.world.camDir.x + (this.pos.z - c.z) * this.g.world.camDir.z > -4); return on; }
+  seen(far = 130) { const c = this.g.view.camera.position, d = Math.hypot(c.x - this.pos.x, c.z - this.pos.z), on = d < far; if ((d < 20) !== this.casts) { this.casts = d < 20; this.root.traverse(m => { if (m.isMesh) m.castShadow = this.casts; }); } this.root.visible = on && (d < 14 || !this.g.world.camDir || (this.pos.x - c.x) * this.g.world.camDir.x + (this.pos.z - c.z) * this.g.world.camDir.z > -4); return on; }
   block(on) { const b = this.body; if (!b) return; b.x = this.pos.x; b.z = this.pos.z; b.y0 = this.pos.y - .5; b.y1 = this.pos.y + this.height; b.on = on; }
 }
 const mats = new Map();

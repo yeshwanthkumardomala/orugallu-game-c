@@ -1,5 +1,7 @@
 // Effects are synthesised here as they happen; the music is our own, rendered beforehand by tools/build_music.py. Nothing is licensed from anyone.
 import { bytes } from './assets.js';
+/** steer a dial only when it really has to move: sixty orders a second for the same value pile up in memory */
+const aim = (dial, v, t, k) => { if (Math.abs((dial.want ?? 1e9) - v) < .004) return; dial.want = v; dial.setTargetAtTime(v, t, k); };
 export class Audio {
   constructor(settings) { this.s = settings; this.mode = 'calm'; }
   start() {
@@ -16,12 +18,12 @@ export class Audio {
   /** speak a line; settles with its length in seconds, or 0 when voices are off or missing */
   async say(l, pos) {
     const id = l?.v, lang = this.s.voice ?? 'te'; if (!this.x || !id || lang === 'off') return 0; const f = `v/${lang}${id}.mp3`; this.said ??= new Map();
-    try { let d = this.said.get(f); if (!d) { const b = await bytes(f, () => {}); d = await this.x.decodeAudioData(b); this.said.set(f, d); if (this.said.size > 30) this.said.delete(this.said.keys().next().value); } if (this.x.state !== 'running') return 0;
+    try { let d = this.said.get(f); if (!d) { const b = await bytes(f, () => {}); d = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(b); this.said.set(f, d); if (this.said.size > 14) this.said.delete(this.said.keys().next().value); } if (this.x.state !== 'running') return 0;
       const s = this.x.createBufferSource(), g = this.x.createGain(); s.buffer = d; g.gain.value = 1; if (pos) { const o = this.#out(pos, 1.5); o.gain.value = Math.min(1, o.gain.value * 1.3); s.connect(o); } else { s.connect(g).connect(this.vox); this.now = s; } s.start(); this.talkUntil = this.x.currentTime + d.duration; return d.duration; } catch { return 0; }
   }
   hush() { try { this.now?.stop(); } catch { /* already over */ } this.now = null; }
   volumes() { if (!this.x) return; const t = this.x.currentTime; this.master.gain.setTargetAtTime(this.s.master, t, .05); this.sfx.gain.setTargetAtTime(this.s.effects, t, .05); this.mus.gain.setTargetAtTime(this.s.music * .8, t, .05); this.vox.gain.setTargetAtTime((this.s.voices ?? 1) * 1.25, t, .05); this.amb.gain.setTargetAtTime(this.s.effects * .7, t, .05); }
-  listener(p, yaw, indoor) { this.at = p; this.yaw = yaw; if (this.x) this.revGain.gain.setTargetAtTime(.10 + indoor * .75, this.x.currentTime, .3); }
+  listener(p, yaw, indoor) { this.at = p; this.yaw = yaw; if (this.x) aim(this.revGain.gain, .10 + indoor * .75, this.x.currentTime, .3); }
   #out(pos, vol) {
     const g = this.x.createGain(); g.gain.value = vol; if (!pos || !this.at) { g.connect(this.sfx); return g; }
     const dx = pos.x - this.at.x, dz = pos.z - this.at.z, d = Math.hypot(dx, dz), p = this.x.createStereoPanner(), a = Math.atan2(dx, dz) - this.yaw; p.pan.value = Math.max(-.85, Math.min(.85, Math.sin(a) * Math.min(1, d / 4))); g.gain.value = vol / (1 + (d / 5) ** 1.6); g.connect(p).connect(this.sfx); return g;
@@ -68,16 +70,16 @@ export class Audio {
   /** music: six pieces, each a seamless loop, decoded when first needed and dropped again when memory is better spent elsewhere */
   async #music() { try { this.len = JSON.parse(new TextDecoder().decode(await bytes('a/music.json', () => {}))); for (const n of ['calm', 'fight']) await this.#need(n); } catch (e) { console.error('music', e); } }
   #need(n) {
-    this.used = [n, ...this.used.filter(q => q !== n)]; const old = this.used.filter(q => q !== n && !this.live[q] && this.buf[q]).slice(3); for (const q of old) delete this.buf[q];
-    return this.buf[n] ??= { p: bytes(`a/${n}.mp3`, () => {}).then(b => this.x.decodeAudioData(b)).then(d => { if (this.buf[n]) this.buf[n].d = d; }) }, this.buf[n].p;
+    this.used = [n, ...this.used.filter(q => q !== n)]; const old = this.used.filter(q => q !== n && !this.live[q] && this.buf[q]).slice(1); for (const q of old) delete this.buf[q];
+    return this.buf[n] ??= { p: bytes(`a/${n}.mp3`, () => {}).then(b => new OfflineAudioContext(2, 1, 24000).decodeAudioData(b)).then(d => { if (this.buf[n]) this.buf[n].d = d; }) }, this.buf[n].p;
   }
   /** hold one piece at a level; it starts from its first bar whenever it comes in from silence */
   #level(key, name, want, pan, up) {
     const x = this.x, t = x.currentTime; let v = this.live[key];
     if (v && v.name !== name) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, .22); v.s.stop(t + 1.6); delete this.live[key]; v = null; }
-    if (want < .004) { if (v) { v.g.gain.setTargetAtTime(0, t, .5); v.off = (v.off ?? 0) + 1; if (v.off > 240) { v.s.stop(); delete this.live[key]; } } return; }
+    if (want < .004) { if (v) { aim(v.g.gain, 0, t, .5); v.off = (v.off ?? 0) + 1; if (v.off > 240) { v.s.stop(); delete this.live[key]; } } return; }
     if (!v) { const B = this.buf[name]?.d; if (!B) { if (this.len && !this.buf[name]) this.#need(name).catch(e => console.error('music', e)); return; } const s = x.createBufferSource(), g = x.createGain(), p = x.createStereoPanner(); s.buffer = B; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + this.len[name]; g.gain.value = 0; s.connect(g).connect(p).connect(this.mus); s.start(t, .25); this.#need(name); v = this.live[key] = { name, s, g, p, t0: t }; }
-    v.off = 0; v.g.gain.setTargetAtTime(want, t, up); v.p.pan.setTargetAtTime(pan, t, .1);
+    v.off = 0; aim(v.g.gain, want, t, up); aim(v.p.pan, pan, t, .1);
   }
   /** seconds since the band struck up, for hands and sticks to follow; null while it is silent */
   get beatTime() { const v = this.live?.band; return v && this.x.state === 'running' ? this.x.currentTime - v.t0 - (this.x.outputLatency || 0) : null; }

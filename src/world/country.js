@@ -1,4 +1,5 @@
 // One of the far places: its temple or its lake, the bund with its sluices, the fields below, a few houses.
+import { Glow } from './lamps.js';
 import * as THREE from 'three';
 import { World } from './world.js';
 import { AREA } from './areas.js';
@@ -63,14 +64,14 @@ export class Country extends World {
   }
   _grass(T) { super._grass(T); const [mat, L] = this._rice ?? []; if (!L?.length) return; const g = this.cards([.02, .505, .98, .748], .85, .62, -.03), im = new THREE.InstancedMesh(g, mat, L.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0); L.forEach(([x, y, z], i) => im.setMatrixAt(i, M.compose(V(x, y, z), Q.setFromAxisAngle(Y, i * 2.4), V(1, .85 + (i % 7) * .05, 1)))); im.computeBoundingSphere(); im.receiveShadow = true; this.scene.add(im); }
   _props() {
-    this.hallLights = []; this.fireLight = new THREE.PointLight(0xff8a3a, 0, 15, 1.7); this.scene.add(this.fireLight); this._lampGeo = new THREE.LatheGeometry([[0, 0], [.17, 0], [.18, .03], [.06, .06], [.035, .3], [.05, .34], [.035, .38], [.03, .82], [.05, .86], [.05, .9], [.15, .95], [.17, .99], [.15, .985], [.0, .96]].map(p => new THREE.Vector2(...p)), 24); this._brass = new THREE.MeshStandardMaterial({ color: 0xb98b3e, metalness: 1, roughness: .34 });
+    this.hallLights = []; this.fireLight = new Glow(0xff8a3a, 0, 15, 1.7); this.scene.add(this.fireLight); this._lampGeo = new THREE.LatheGeometry([[0, 0], [.17, 0], [.18, .03], [.06, .06], [.035, .3], [.05, .34], [.035, .38], [.03, .82], [.05, .86], [.05, .9], [.15, .95], [.17, .99], [.15, .985], [.0, .96]].map(p => new THREE.Vector2(...p)), 24); this._brass = new THREE.MeshStandardMaterial({ color: 0xb98b3e, metalness: 1, roughness: .34 });
     const lamp = (x, z, y) => { const l = new THREE.Mesh(this._lampGeo, this._brass); l.position.set(x, y, z); l.castShadow = true; this.statics.push(l); this.scene.add(l); this.fire(x, y + 1, z, .13, true); };
-    if (AREA.id === 'ramappa') { for (const z of [1.75, -1.75]) lamp(-8.4, z, this.F0); for (const [x, z] of [[24.6, 3.4], [24.6, -3.4]]) lamp(x, z, this.terrain.surface(x, z)); this.hallLights = [[-7, 3.2 + 1, 0], [3, 4.2, 0]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffb374, 9, 13, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; }); }
+    if (AREA.id === 'ramappa') { for (const z of [1.75, -1.75]) lamp(-8.4, z, this.F0); for (const [x, z] of [[24.6, 3.4], [24.6, -3.4]]) lamp(x, z, this.terrain.surface(x, z)); this.hallLights = [[-7, 3.2 + 1, 0], [3, 4.2, 0]].map(([x, y, z]) => { const l = new Glow(0xffb374, 9, 13, 1.6); l.position.set(x, y, z); this.scene.add(l); return l; }); }
     if (AREA.id === 'ghanpur') for (const [x, z] of [[12.4, 2.4], [12.4, -2.4], [6.6, -19.4]]) lamp(x, z, this.terrain.surface(x, z));
     for (const s of AREA.sights) if (s.slab) { const [x, z] = s.slab, y = this.terrain.surface(x, z), m = new THREE.Mesh(this._block(1.15, 2.5, .3), this._mat(this.assets.tex).dolerite); m.position.set(x, y + 1.05, z); m.castShadow = m.receiveShadow = true; this.statics.push(m); this.scene.add(m); this.physics.box(x, z, .6, .2, y - 1, y + 2.3); }
   }
   _gods(T) {
-    this.altars = []; this.altarLight = new THREE.PointLight(0xffc890, 0, 7, 1.5); this.scene.add(this.altarLight); if (!AREA.altars.length) return; const src = this.assets.gltf[this.q.temple !== 'lo' ? 'gods' : 'gods_lo'].scene; src.updateMatrixWorld(true);
+    this.altars = []; this.altarLight = new Glow(0xffc890, 0, 7, 1.5); this.scene.add(this.altarLight); if (!AREA.altars.length) return; const src = this.assets.gltf[this.q.temple !== 'lo' ? 'gods' : 'gods_lo'].scene; src.updateMatrixWorld(true);
     for (const g of AREA.altars) { const o = src.getObjectByName(g.n).clone(true); o.traverse(m => { if (!m.isMesh) return; const n = m.material.name; m.material = m.material.clone(); m.material.vertexColors = true; m.material.side = THREE.DoubleSide; m.material.envMapIntensity = .25; if (n === 'stone') { m.material.color.set(0x222225); m.material.roughness = .34; } }); const h = new THREE.Group(); h.add(o); h.position.set(g.x, this.F0 + .02, g.z); h.rotation.y = g.a; this.scene.add(h); this.altars.push({ ...g, obj: h, y: this.F0 }); for (const e of [-1.05, 1.05]) { const x = g.x + .75, z = g.z - e, l = new THREE.Mesh(this._lampGeo, this._brass); l.scale.setScalar(.62); l.position.set(x, this.F0, z); this.scene.add(l); this.fire(x, this.F0 + .62, z, .07, true); } }
   }
   _motes() { super._motes(); this.motes.visible = false; }

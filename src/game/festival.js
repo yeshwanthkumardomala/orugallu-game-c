@@ -1,4 +1,5 @@
 // The evening of lamps: rows of small oil lamps on every ledge after dark, and women circling a mound of flowers, as in the Bathukamma of today.
+import { Glow } from '../world/lamps.js';
 import * as THREE from 'three';
 import { Npc } from './npc.js';
 import { t } from './content.js';
@@ -10,7 +11,7 @@ const WEAR = [[0x8c1d18, 0xc08a2a], [0x2c5a5c, 0xc08a2a], [0x9a4418, 0x3a2a1a], 
 export const FW = { on: { en: 'The festival of lamps', te: 'దీపాల పండుగ' }, sub: { en: 'Women circle the flowers until late evening', te: 'రాత్రి పొద్దుపోయే వరకు పూల చుట్టూ ఆటపాటలు' }, join: { en: 'Join the circle', te: 'ఆటలో కలువు' } };
 
 export class Festival {
-  constructor(m) { this.m = m; this.g = m.g; this.near = null; this.lamps(); this.glow = new THREE.PointLight(0xff9a48, 0, 13, 1.5); this.g.world.scene.add(this.glow); }
+  constructor(m) { this.m = m; this.g = m.g; this.near = null; this.lamps(); this.glow = new Glow(0xff9a48, 0, 13, 1.5); this.g.world.scene.add(this.glow); }
   get time() { const h = this.g.world.day.h; return h > 18.2 && h < 23.4; }
 
   /** little clay lamps, drawn in two calls */

@@ -1,4 +1,5 @@
 // Ties everything together: the frame loop, combat bookkeeping, scenes, dialogue, pause and saving.
+import { sunMap } from '../world/materials.js';
 import * as THREE from 'three';
 import { Renderer } from '../core/renderer.js';
 import { View } from '../core/view.js';
@@ -35,8 +36,8 @@ export class Game {
   /** called when the machine cannot keep up even at low resolution */
   #lighten(n) {
     const W = this.world, R = this.renderer; if (n === 1) { if (R.bloom) R.bloom.enabled = false; W.q.grass = Math.floor(W.q.grass * .35); W.q.grassR = Math.min(W.q.grassR, 16); if (W.grassAt) W.grassAt.x = 1e9; W.q.treeNear = 10; W.q.lod = 4; }
-    else if (n === 2) { W.q.templeNear = -1; W.q.people = 40; W.sunLive.shadow.mapSize.set(512, 512); W.sunLive.shadow.map?.dispose(); W.sunLive.shadow.map = null; }
-    else { const L = ['low', 'medium', 'high', 'ultra'], k = L.indexOf(this.settings.quality); if (k > 0) { this.settings.quality = L[k - 1]; saveSettings(this.settings); } }
+    else if (n === 2) { W.q.templeNear = -1; W.q.people = 40; sunMap(W.sunLive, 512); }
+    else { const L = ['phone', 'low', 'medium', 'high', 'ultra'], k = L.indexOf(this.settings.quality); if (k > 0) { this.settings.quality = L[k - 1]; this.settings.picked = true; saveSettings(this.settings); } }
     this.ui.toast(t('tuned'));
   }
   tips = { carry: () => `${this.input.label('light')} ${t('carryTip')}` };

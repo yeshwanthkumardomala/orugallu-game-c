@@ -1,4 +1,5 @@
 // Mouli, a fictional guardsman of the Kakatiya court.
+import { Glow } from '../world/lamps.js';
 import * as THREE from 'three';
 import { Fighter, wrap } from './fighter.js';
 import { QUEEN } from '../core/place.js';
@@ -141,7 +142,7 @@ export class Player extends Fighter {
   }
   /** an oil lantern for dark halls and the night */
   lantern(on) {
-    if (on && (this.game.inCombat || this.carrying)) return; if (!on) { this.lamp?.removeFromParent(); this.lamp = null; return; } this.quietFor = 9; this.char.stow(true); if (!this.lampObj) { const o = this.lampObj = this.game.assets.gltf.weapons.scene.getObjectByName('lantern').clone(); o.position.set(0, 0, 0); const f = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, .8) })); f.position.y = -.27; this.lampLight = new THREE.PointLight(0xffa850, 9, 11, 1.7); this.lampLight.position.y = -.24; o.add(f, this.lampLight); }
+    if (on && (this.game.inCombat || this.carrying)) return; if (!on) { this.lamp?.removeFromParent(); this.lamp = null; return; } this.quietFor = 9; this.char.stow(true); if (!this.lampObj) { const o = this.lampObj = this.game.assets.gltf.weapons.scene.getObjectByName('lantern').clone(); o.position.set(0, 0, 0); const f = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, .8) })); f.position.y = -.27; this.lampLight = new Glow(0xffa850, 9, 11, 1.7); this.lampLight.position.y = -.24; o.add(f, this.lampLight); }
     this.lamp = this.lampObj; this.game.world.scene.add(this.lamp); this.game.audio.knock(this.pos, 'metal', .2);
   }
   // ---------------------------------------------------------------- lifting and carrying

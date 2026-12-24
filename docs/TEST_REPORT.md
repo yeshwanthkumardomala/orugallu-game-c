@@ -72,3 +72,13 @@ An independent reviewer played the published game and ranked its faults. Fixed: 
 `tests/keep.py` is new and covers these. All 22 pass. Its night check first failed because it measured ground lit by festival lamps; it now compares the upper half of the picture with noon. Also run: world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 25/25, reign 25/25, places 22/22, 8/8, 13/13, 13/13, touch 57/57. Chapter one played through by the computer at skill .4 with no defeats. After these runs, night was darkened slightly and the speaking mouth made smaller; keep, touch, city, reign and world were run again after that.
 
 The village houses are our own placing, not a record. Still open: heavy load on phones (first download about 42 MB, 500 to 600 draw calls in the city), a short first chapter. Not tested: real phones, controllers, real frame rate, Firefox, Safari, sound by ear.
+
+## Made light, 25 December 2026 (headless Chromium, software rendering)
+
+The player reported that the game hardly ran on a laptop. Causes found by measurement: about 28 texture reads per ground pixel, 15 per stone pixel and 34 for the two shadows; every material rebuilt whenever temple lamps switched on or off; music unpacked into memory at full rate; all people casting shadows at any distance; a slowness check that acted too late and ignored the slowest frames.
+
+Same view of the temple on the lightest setting, 480 x 270: 2,348 ms a frame before, about 580 ms after, in software. These are comparisons, not real frame rates. Loading here fell from 20 to 28 s to about 10 s. The download is 31 to 33 MB on the light settings (42 MB before).
+
+`tests/speed.py` is new (10 of 10): limits on what is drawn, no rebuilding between places, and help for slow machines. Also run after the change: keep 22/22, touch 57/57, world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 25/25, reign 25/25, places 22/22, 8/8, 13/13, 13/13. Three playthroughs at skill .4 all finished, with 4, 2 and 2 defeats; two runs of the old version gave 2 and 1. The far version of the gates changed after these, and speed, checks and city were run again.
+
+Not tested: any real graphics card, laptop or phone.

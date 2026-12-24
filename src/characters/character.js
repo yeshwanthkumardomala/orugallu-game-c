@@ -147,6 +147,7 @@ export class Character {
     this.#restore();
     const d = this.root.position.distanceTo(camPos), want = this.lods[1] && !this.opts.always && d > this.world.q.lod ? 1 : 0;
     if (want !== this.level) { this.lods[this.level].visible = false; this.level = want; this.lods[want].visible = true; }
+    if ((d < 19) !== this.casts) { this.casts = d < 19; this.root.traverse(m => { if (m.isMesh) m.castShadow = this.casts; }); } // the live shadow reaches only as far as this
     const far = d > 45, skip = far && ((this.frame = (this.frame ?? 0) + 1) & 3);
     this.acc = (this.acc ?? 0) + dt; if (!skip) { this.mixers[0].update(this.acc); this.mixers[1]?.update(this.acc); this.acc = 0; }
     if (d < 16) this.#face(dt);

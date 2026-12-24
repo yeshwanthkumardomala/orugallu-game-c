@@ -10,7 +10,7 @@ export class Day {
   constructor(world) { this.w = world; this.h = MORNING; this.run = false; this.step = 0; this.apply(); }
   get dark() { return this.night; }
   set(h) { this.h = (h + 24) % 24; this.apply(); this.step++; }
-  update(dt) { if (!this.run) return; this.h = (this.h + dt * 24 / LENGTH) % 24; this.t = (this.t ?? 0) + dt; if (this.t > .1) { this.t = 0; this.apply(); } this.s = (this.s ?? 0) + dt; if (this.s > 6) { this.s = 0; this.step++; } }
+  update(dt) { if (!this.run) return; this.h = (this.h + dt * 24 / LENGTH) % 24; this.t = (this.t ?? 0) + dt; if (this.t > .1) { this.t = 0; this.apply(); } this.s = (this.s ?? 0) + dt; if (this.s > 15) { this.s = 0; this.step++; } }
   apply() {
     const h = this.h, sun = h >= 6 && h < 18, a = (sun ? h - 6 : (h + 6) % 24) / 12 * Math.PI, e = Math.sin(a), tilt = (34.7 + 26 * Math.max(0, (e - .7145) / .2855)) * Math.PI / 180; SUN_DIR.set(Math.cos(a), Math.max(.06, e * Math.sin(tilt)), e * Math.cos(tilt)).normalize();
     const d = sun ? ss(-.02, .42, e) : 0, low = sun ? 1 - ss(.12, .62, e) : 0, W = this.w; this.night = 1 - (sun ? ss(0, .26, e) : 0);
