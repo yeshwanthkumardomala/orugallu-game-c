@@ -1,0 +1,6 @@
+<!doctype html><body style="margin:0"><script>__BASE__='/'</script><script type="module">
+import {Assets} from '/src/core/assets.js';import {World} from '/src/world/world.js';import {Renderer,PRESETS} from '/src/core/renderer.js';import {installSunShadows} from '/src/world/materials.js';import * as THREE from 'three';
+installSunShadows();const A=await new Assets().load(()=>{});const q=new URLSearchParams(location.search).get('q')||'high';
+const R=new Renderer(document.body,{quality:q,scale:1});R.q={...R.q,dpr:1};const W=new World(A,R.q);R.setScene(W.scene);
+window.W=W;window.R=R;window.cam=(x,y,z,a,b,c,f)=>{R.camera.position.set(x,y,z);R.camera.lookAt(a,b,c);R.camera.fov=f||55;R.camera.updateProjectionMatrix();const p=new THREE.Vector3(a,b,c);p.lerp(R.camera.position,.6);W.update(.7,p,R.camera.position);W.sky.position.copy(R.camera.position);R.render(W.indoor(R.camera.position),0,0,9);return [R.r.info.render.triangles,R.r.info.render.calls]};window.ready=1;
+</script>

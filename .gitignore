@@ -1,0 +1,9 @@
+node_modules
+dist
+release
+backup
+assets_src
+tools/raw
+__pycache__
+.env*
+.vercel
