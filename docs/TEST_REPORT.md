@@ -51,8 +51,12 @@ Tested in headless Chromium with **software graphics on a 2-core server**. Logic
 
 world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16 (one test now starts from a level chest), checks 25/25, touch: no errors. A full computer playthrough of chapter one at skill .4 finished with no deaths. Not tested: real frame rate, real phones or controllers, Firefox, Safari, sound by ear.
 
+Voices: 76 new clips (38 lines in Telugu and English). None missing and their lengths fit the text; nobody has listened to them.
+
 ## Day and night, animals, far places, Rudrama Devi's story, 24 December 2026 (headless Chromium, software rendering)
 
 world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 24/24 (the check of the one-file version was not run), reign 25/25, places: ramappa 22/22, ghanpur 8/8, laknavaram 13/13, pakhal 13/13; touch: no errors. Chapter one was played through by the computer at skill .4 with one defeat, before the far places were added. The highest quality setting was rendered in a small window with smaller shadow maps than it normally uses.
 
 The fights in `reign` and `places` are settled by the test itself, so their difficulty for a real player has not been judged. Not tested: real frame rate, real phones or controllers, Firefox, Safari, sound by ear.
+
+Voices: 76 new clips (38 lines in Telugu and English). None missing and their lengths fit the text; nobody has listened to them.
