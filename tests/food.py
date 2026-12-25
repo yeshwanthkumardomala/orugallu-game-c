@@ -25,7 +25,7 @@ ok('the hand goes to the mouth and back',min(m)<.27 and max(m)>.42,[min(m),max(m
 y=s.e("G.player.char.bone('hips',G.player.pos.clone()).y-G.player.pos.y");ok('and stands up again',y>.7,y);ok('it counts',s.e("G.mission.food.eaten.has('market')&&G.mission.codex.has('food')"))
 s.e("G.player.fed=.5;0");s.run(1);ok('the strength wears off',s.e("G.player.opts.damage")==1.3 and s.e("G.player.fed")==0)
 go(2);s.e("G.player.hp=60;G.interact.near.fn();0");s.run(2);s.e("G.player.receive(G.mission.spawn('raider',G.player.pos.x+1,G.player.pos.z),{kind:'light',dmg:5});0");s.run(1);ok('a blow ends the meal',s.e("G.player.state")!='eat' and s.e("G.player.fed")==0 and s.e("!G.view.shot"),s.e("[G.player.state,G.player.fed]"))
-s.e("G.enemies.forEach(e=>{G.release(e);e.char.dispose()});G.enemies.length=0;G.player.hp=20;G.mission.food.tipT=0;0");s.run(9);ok('hurt, he is told where food is',s.e('G.mission.food.tipT')>80)
+s.e("G.enemies.forEach(e=>{G.release(e);e.char.dispose()});G.enemies.length=0;G.player.hp=20;G.player.place(4,88,0);G.mission.food.tipT=0;0");s.run(9);ok('hurt, he is told where food is',s.e('G.mission.food.tipT')>80)
 s.e("G.player.fed=100;G.saveSoon();0");s.run(4);load();s.e("G.ui.go('roam');0");s.run(.5);ok('meals are remembered',s.e("G.mission.food.eaten.size")==1 and s.e("G.player.fed")>60,s.e("[G.mission.food.eaten.size,G.player.fed]"))
 for a in('ramappa','ghanpur','laknavaram','pakhal'):load('&area='+a);s.e("G.ui.go('area:x');0");s.run(.5);r=s.e("G.mission.food.list.length");go(0) if r else 0;ok('food at '+a,r==1 and s.e("!!G.interact.near"),r)
 ok('no errors',not s.err,s.err[:3]);print(f'{P} of {P+F} passed');s.close()
