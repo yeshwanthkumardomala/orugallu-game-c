@@ -1,4 +1,5 @@
 // Chapter one, "The King's Stone": an ordered list of steps, each able to set itself up from a saved checkpoint.
+import { Food } from './food.js';
 import * as THREE from 'three';
 import { Character } from '../characters/character.js';
 import { spawner } from './spawn.js';
@@ -27,7 +28,7 @@ export const PLACES = {
 export class Mission {
   constructor(game) {
     this.g = game; this.i = 0; this.npc = {}; this.found = new Set(); this.codex = new Set(); this.lit = new Set(); this.stats = { time: 0, kills: 0, parries: 0 }; this.sub = []; this.marker = null; this.choices = {}; this.points = 0;
-    this.steps = this.#steps(); this.#people(); people(this, COURT); this.codexList = [...CODEX, ...CITY_CODEX]; this.city = new City(this); this.festival = new Festival(this); this.water = new Water(this); chatter(this); this.band = new Band(this, -11, 55.6, 2.6); this.#sideTasks(); this.#tracks();
+    this.steps = this.#steps(); this.#people(); people(this, COURT); this.codexList = [...CODEX, ...CITY_CODEX]; this.city = new City(this); this.festival = new Festival(this); this.water = new Water(this); this.food = new Food(this); chatter(this); this.band = new Band(this, -11, 55.6, 2.6); this.#sideTasks(); this.#tracks();
   }
 
   // ------------------------------------------------------------ everyone who is not fighting
@@ -59,7 +60,7 @@ export class Mission {
   }
   earn() { this.points++; this.g.after(1.5, () => { this.g.audio.quest(); this.g.ui.toast(t('newpoint'), `${this.g.input.label('skills')} ${t('skills')}`, 6500, 'skills'); }); }
   train(id) { if (!this.points || this.g.skills.has(id)) return; this.points--; this.g.skills.add(id); this.applySkills(); this.g.player.hp = this.g.player.maxHp; this.g.audio.bell(null, 1.2, .2); this.g.save(); }
-  applySkills() { const p = this.g.player, k = this.g.skills; p.maxHp = k.has('heart') ? 135 : 100; p.maxStam = k.has('breath') ? 140 : 100; }
+  applySkills() { const p = this.g.player, k = this.g.skills; p.maxHp = k.has('heart') ? 215 : 160; p.maxStam = k.has('breath') ? 210 : 150; }
   learn(id) { if (this.codex.has(id)) return; this.codex.add(id); this.g.saveSoon(); const c = this.codexList.find(q => q.id === id); this.g.audio.bell(null, 1.1, .12); this.g.ui.discover(c); }
 
   // ------------------------------------------------------------ the steps
@@ -106,10 +107,11 @@ export class Mission {
         if (n !== this.sub[0].n) { this.sub[0].n = n; g.ui.objective(this); if (n === this.foes.length) { this.earn(); this.next(); } }
       } },
       { id: 'free', at: [RAID[0] + 5, RAID[1] + 7, 2.6], marker: { x: cage[0], z: cage[1] + 1.4 } },
-      { id: 'back', at: [RAID[0] + 5, RAID[1] + 8, .3], marker: { ...STONE }, start: () => { this.npc.soma.place(RAID[0] + 9, RAID[1] + 6.5, 0); this.clock = 80; this.sub = [{ k: 'time', n: 80, of: 1, timer: true }]; this.stone = 100; this.foes = [spawn('raider', -50, -8, { yaw: 3 }), spawn('spear', -48.5, 2, { yaw: 3 })]; }, update: dt => {
+      { id: 'back', at: [RAID[0] + 5, RAID[1] + 8, .3], marker: { ...STONE }, start: () => { this.npc.soma.place(RAID[0] + 9, RAID[1] + 6.5, 0); this.clock = 80; this.late = false; g.fade = .8; this.sub = [{ k: 'time', n: 80, of: 1, timer: true }]; this.stone = 100; this.foes = [spawn('raider', -50, -8, { yaw: 3 }), spawn('spear', -48.5, 2, { yaw: 3 })]; }, update: dt => {
         this.clock -= dt; const c = Math.max(0, Math.ceil(this.clock)); if (c !== this.sub[0].n) { this.sub[0].n = c; g.ui.objective(this); if (c < 10 && c) g.audio.ui('move'); }
+        if (this.clock <= 0) { if (!this.late) { this.late = true; g.audio.horn({ x: STONE.x, y: 2, z: STONE.z }); g.ui.toast(t({ en: 'They are striking the king’s stone!', te: 'రాజశాసనాన్ని కొడుతున్నరు!' }), t({ en: 'Run! It cannot stand this for long.', te: 'ఉరుకు! అది ఎక్కువసేపు తట్టుకోదు.' }), 4500); } this.stone -= dt * 1.4; this.knockT = (this.knockT ?? 0) - dt; if (this.knockT <= 0) { this.knockT = 1.6; g.audio.clang({ x: STONE.x, z: STONE.z }, .5); } g.ui.stone(this.stone); if (this.stone <= 0) { this.stone = 1; this.strikeStone({ pos: { x: STONE.x, y: 0, z: STONE.z } }); } }
         for (let i = 0; i < 2; i++) if (Math.random() < dt * 9) g.fx.emit(STONE.x + 8 + Math.random() * 3, 1, STONE.z - 4 + Math.random() * 3, .5, 3 + Math.random(), .2, .10, .09, .08, .5, 1.2, 7, 7, -.05);
-        if (Math.hypot(g.player.pos.x - STONE.x, g.player.pos.z - STONE.z) < 15) { this.stone = this.clock > 0 ? 100 : 65; g.enemies.forEach(e => { if (e.dist(g.player) > 18) e.gone = true; }); this.next(); }
+        if (Math.hypot(g.player.pos.x - STONE.x, g.player.pos.z - STONE.z) < 15) { this.stone = this.clock > 0 ? 100 : Math.max(45, this.stone); g.enemies.forEach(e => { if (e.dist(g.player) > 18) e.gone = true; }); this.next(); }
       } },
       { id: 'defend', at: [-30, 36, 1.4], marker: { ...STONE }, start: () => { this.stone = this.stone > 40 && !this.falls ? this.stone : 100; g.ui.stone(this.stone); this.npc.bhima.hidden = true; this.pal = spawn('bhima', -18.6, 41.6, { yaw: 1.4 }); g.ui.tip(t(TIPS.stone), 6); this.wave = this.reached ?? 0; this.#wave(); }, update: () => { const left = this.foes.filter(e => e.alive && e.state !== 'yield').length, n = this.foes.length - left; if (this.sub[0].n !== n) { this.sub[0].n = n; g.ui.objective(this); } if (!left && !this.busy) { this.busy = true; g.after(1.6, () => { this.busy = false; if (this.id === 'defend' && g.player.alive) this.#wave(); }); } }, end: () => { g.ui.boss(null); g.ui.stone(null); this.earn(); } },
       { id: 'king', at: [-27, 44, 2], marker: { x: STONE.x + 3.4, z: STONE.z + 1 }, start: () => this.#court() },
@@ -122,9 +124,10 @@ export class Mission {
     e.calm = e.char.mood = { brows: 1, open: .25 }; g.ui.tip(t(TIPS.chase), 5); g.audio.shout(e.pos);
     e.run = dt => {
       go += dt; const p = g.player, d = e.dist(p); if (e.state !== 'move') { if (e.t > .4) e.set('move'); return; } if (go < .7) { e.turn(e.faceTo(p.pos), 8, dt); return; }
-      if (!path.length) { if (i >= way.length) { e.receive(p, { kind: 'light', dmg: 99 }); return; } const w = way[i++]; path = g.nav.path(e.pos, { x: w[0], z: w[1] }) ?? [{ x: w[0], z: w[1] }]; }
+      if (!path.length) { if (i >= way.length) { if (d < 3.4) { e.receive(p, { kind: 'light', dmg: 99 }); return; } i = 1; } const w = way[i++]; path = g.nav.path(e.pos, { x: w[0], z: w[1] }) ?? [{ x: w[0], z: w[1] }]; }
+      if (d > 24) { e.v = 0; e.turn(e.faceTo(p.pos), 5, dt); e.aim = e.yaw; e.char.play('idle2', .3); return; } // far ahead: he stops for breath and looks back
       const q = path[0], dx = q.x - e.pos.x, dz = q.z - e.pos.z, l = Math.hypot(dx, dz); if (l < .7) { path.shift(); return; }
-      const sp = d > 15 ? 3.4 : d > 8 ? 4.3 : 4.75 - Math.min(.7, go * .012); e.v = (e.v ?? 0) + (sp - (e.v ?? 0)) * Math.min(1, dt * 4); g.world.physics.move(e, dx / l * e.v * dt, dz / l * e.v * dt); e.turn(Math.atan2(dx, dz), 9, dt); e.aim = e.yaw; e.locomotion(e.v); e.footsteps(dt); if (Math.random() < dt * 5) g.fx.dust(e.pos, 1);
+      const sp = d > 15 ? 3.0 : d > 8 ? Math.max(3.2, 4.3 - go * .02) : 4.75 - Math.min(1.5, go * .035); e.v = (e.v ?? 0) + (sp - (e.v ?? 0)) * Math.min(1, dt * 4); g.world.physics.move(e, dx / l * e.v * dt, dz / l * e.v * dt); e.turn(Math.atan2(dx, dz), 9, dt); e.aim = e.yaw; e.locomotion(e.v); e.footsteps(dt); if (Math.random() < dt * 5) g.fx.dust(e.pos, 1);
     };
   }
 
@@ -193,11 +196,11 @@ export class Mission {
   // ------------------------------------------------------------ progress
   /** finds, lamps, camps, lessons and jars of an earlier day */
   restore(q) {
-    const g = this.g; this.found = new Set(q.found ?? []); this.codex = new Set(q.codex ?? []); this.lit = new Set(q.lit ?? []); this.stats = q.stats ?? this.stats; this.choices = q.choices ?? {}; this.city.camps.load(q.camps); this.points = q.points ?? 0; g.skills = new Set(q.skills ?? []); this.applySkills(); g.player.hp = g.player.maxHp; for (const k of this.lit) g.world.lightLamp(k); for (const f of FINDS) if (this.found.has(f.id)) f.mesh.visible = false; this.water.restore(q.jars); this.reigned = !!q.reigned;
+    const g = this.g; this.found = new Set(q.found ?? []); this.codex = new Set(q.codex ?? []); this.lit = new Set(q.lit ?? []); this.stats = q.stats ?? this.stats; this.choices = q.choices ?? {}; this.city.camps.load(q.camps); this.points = q.points ?? 0; g.skills = new Set(q.skills ?? []); this.applySkills(); g.player.hp = g.player.maxHp; for (const k of this.lit) g.world.lightLamp(k); for (const f of FINDS) if (this.found.has(f.id)) f.mesh.visible = false; this.water.restore(q.jars); this.food.restore(q.food); this.reigned = !!q.reigned;
   }
   /** what free play and the queen's story leave behind when the page is closed */
   keep() { const a = saveSlot('world', { ...this.pack(), reigned: this.reigned }); return this.tale ? saveSlot('queen', this.tale.pack()) && a : a; }
-  begin(i = 0, saved) {
+  begin(i = 0, saved) { this.roaming = false;
     if (saved) this.restore(saved);
     const at = saved?.id ? this.steps.findIndex(q => q.id === saved.id) : i; this.i = at < 0 ? 1 : at; if (this.i > this.steps.findIndex(q => q.id === 'clues')) this.tracks.visible = true; this.enter(true);
   }
@@ -226,9 +229,9 @@ export class Mission {
   }
   /** after a defeat: clear the field and set the current step up again */
   follow(k) { this.track = k; this.g.audio.ui('move'); this.g.ui.objective(this); }
-  restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.player.horse?.dismount(true); g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = 100; g.player.aid = Math.max(3, g.player.aid); if (this.tale) { this.tale.restart(); return; } this.enter(true); }
+  restart() { const g = this.g; this.falls = (this.falls ?? 0) + 1; this.city.camps.reset(); this.arena?.end(); this.arena2?.end(); g.enemies.forEach(e => e.char.dispose()); g.enemies = []; this.broken = false; this.npc.bhima.hidden = false; g.player.horse?.dismount(true); g.ui.boss(null); g.ui.stone(null); g.player.char.play('idle', 0); g.player.set('move'); g.player.hp = g.player.maxHp; g.player.stam = g.player.maxStam; g.player.aid = Math.max(3, g.player.aid); if (this.tale) { this.tale.restart(); return; } this.enter(true); }
   get objective() { if (this.tale) return this.tale.objective; return STEPS[this.id] ?? STEPS[this.steps[this.i]?.id]; }
   subs() { if (this.tale) return this.tale.subs(); if (this.id === 'free2') { const k = this.city.track(this.g.player.pos); return this.city.goals().filter(q => q.n < q.of).sort((a, b) => (b.k === k) - (a.k === k)).slice(0, 3).map(q => ({ ...q, now: q.k === k })); } return this.sub.map(s => ({ ...s, label: t(SUBS[s.k]) })); }
-  update(dt) { if (!this.finished) this.stats.time += dt; if (this.tale) this.tale.update(dt); else this.steps[this.i]?.update?.(dt); if (this.tale) this.marker = this.tale.marker; this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
-  pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), jars: this.water.jars.map(j => j.n), aid: this.g.player.aid }; }
+  update(dt) { if (!this.finished) this.stats.time += dt; if (this.tale) this.tale.update(dt); else this.steps[this.i]?.update?.(dt); if (this.tale) this.marker = this.tale.marker; this.band.update(); this.arena?.update(); this.arena2?.update(); this.city.update(dt); this.festival.update(dt); this.water.update(dt); this.food.update(dt); for (const n of Object.values(this.npc)) n.update(dt); }
+  pack() { return { step: Math.max(1, this.i), id: this.steps[Math.max(1, this.i)].id, choices: this.choices, points: this.points, skills: [...this.g.skills], found: [...this.found], codex: [...this.codex], lit: [...this.lit], stats: this.stats, camps: this.city.camps.pack(), jars: this.water.jars.map(j => j.n), food: this.food.pack(), aid: this.g.player.aid }; }
 }

@@ -55,7 +55,7 @@ export class Game {
   /** leave the body and look around the whole place */
   flight(on) { const c = this.view.camera; if (on) { this.view.lock = null; this.view.fly = c.position.clone(); this.view.pitch = .1; this.control = false; this.player.v = 0; } else { this.view.fly = null; this.control = true; this.view.snap(this.view.yaw); } document.body.classList.toggle('flying', on); this.ui.toast(t(on ? 'flyOn' : QUEEN ? 'flyOffQ' : 'flyOff'), on ? t('flyHelp') : '', 4500); }
   /** the whole site, no story and no fighting */
-  explore(at, story, saved) { this.free = true; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; story ? this.mission.reign(saved) : this.mission.wander(at); this.input.lock(); }
+  explore(at, story, saved) { this.free = true; this.mission.roaming = !story; this.view.pov = !!this.settings.pov; this.mode = 'play'; this.paused = false; this.fade = 1; this.fadeTo = 0; this.input.wantLock = true; this.ui.hud(true); this.control = true; story ? this.mission.reign(saved) : this.mission.wander(at); this.input.lock(); }
 
   // ------------------------------------------------------------ fighting
   nearestFoe(r) { let b = null, d = r; for (const e of this.enemies) if (e.alive && !e.ally && e.state !== 'yield' && e.dist(this.player) < d) { d = e.dist(this.player); b = e; } return b; }
@@ -137,7 +137,7 @@ export class Game {
       this.audio.say(l).then(d => { if (lines[i] !== l || !this.talking) return; if (!d) { hushAt(Math.min(7, 1 + t(l).length * .042)); return; } hushAt(d); if (!l.options && this.settings.auto !== false) this.after(d + .55, () => { if (lines[i] === l && this.talkNext === show && this.talking) show(); }); });
       if (l.options) { this.choosing = l.options; this.talkNext = null; } else this.talkNext = show; if (!body) return;
       const own = l.who === 'malla' || l.who === 'rudrama', from = own ? body : p, to = own ? p : body, side = own ? -1 : 1; this.talking = own ? 'malla' : who; if (body === p) return;
-      this.view.play(60, (c, k, s) => { A.set(from.pos.x, from.pos.y + 1.62, from.pos.z); B.set(to.pos.x, to.pos.y + 1.52, to.pos.z); const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, rx = -dz / L * side, rz = dx / L * side; c.position.set(A.x - dx / L * .55 + rx * .62, A.y + .06, A.z - dz / L * .55 + rz * .62); c.position.x += Math.sin(s * .3) * .02; const tight = Math.max(0, L - 1.5) * .55; c.position.x += dx / L * tight; c.position.z += dz / L * tight; c.lookAt(B.x - rx * .10, B.y, B.z - rz * .10); if (c.fov !== 36) { c.fov = 36; c.updateProjectionMatrix(); } });
+      this.view.play(60, (c, k, s) => { A.set(from.pos.x, from.pos.y + 1.62, from.pos.z); to.char.bone('head', B); const far = Math.hypot(B.x - A.x, B.z - A.z); if (far > 2.5) { const f = 1 - 2.3 / far; A.x += (B.x - A.x) * f; A.z += (B.z - A.z) * f; } const low = Math.max(0, A.y - B.y - .30); A.y -= low; B.y -= .16; if (this._hy === undefined || Math.abs(this._hy - B.y) > .5) this._hy = B.y; B.y = this._hy += (B.y - this._hy) * .06; const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz) || 1, rx = -dz / L * side, rz = dx / L * side; c.position.set(A.x - dx / L * .55 + rx * (.62 + low * .75), A.y + .06, A.z - dz / L * .55 + rz * (.62 + low * .75)); c.position.x += Math.sin(s * .3) * .02; const tight = Math.max(0, L - 1.5) * .55; c.position.x += dx / L * tight; c.position.z += dz / L * tight; c.lookAt(B.x - rx * .10, B.y, B.z - rz * .10); if (c.fov !== 36) { c.fov = 36; c.updateProjectionMatrix(); } });
       if (own) p.char.play('talk2', .3); else p.char.play('idle', .3);
     };
     this.talkNext = show; show();
@@ -184,7 +184,7 @@ export class Game {
     const p = this.player.pos; p.x = Math.max(BOUNDS.x0 + 6, Math.min(BOUNDS.x1 - 6, p.x)); p.z = Math.max(BOUNDS.z0 + 6, Math.min(BOUNDS.z1 - 6, p.z));
     for (const e of this.enemies) e.update(dt);
     for (const e of this.enemies) if (e.alive && e.state !== 'held' && this.player.state !== 'finish') { const dx = p.x - e.pos.x, dz = p.z - e.pos.z, d = Math.hypot(dx, dz), m = .74; if (d < m && d > .001 && Math.abs(p.y - e.pos.y) < 1.2) { this.world.physics.move(this.player, dx / d * (m - d) * .5, dz / d * (m - d) * .5); this.world.physics.move(e, -dx / d * (m - d) * .5, -dz / d * (m - d) * .5); } }
-    if (this.enemies.some(e => e.gone)) this.enemies = this.enemies.filter(e => { if (e.gone) e.char.dispose(); return !e.gone; });
+    if (this.enemies.some(e => e.gone)) this.enemies = this.enemies.filter(e => { if (e.gone) { this.release(e); e.char.dispose(); } return !e.gone; });
     if (this.timers?.length) { const L = this.timers; this.timers = []; for (const q of L) { q.t -= dt0; q.t <= 0 ? q.fn() : this.timers.push(q); } }
     if (this.saveAt && this.clock > this.saveAt) this.save(true); this.mission.update(dt); this.animals.update(dt); this.view.update(dt0, input);
     if (!this.inScene) this.audio.mode = this.inCombat ? 'fight' : ['camp', 'free', 'back'].includes(this.mission.id) && this.enemies.length || this.enemies.some(e => e.alive && !e.ally && e.kind !== 'sparring' && e.dist(this.player) < 45) ? 'danger' : ['king', 'free2'].includes(this.mission.id) ? 'triumph' : 'calm';

@@ -27,6 +27,7 @@ export const UI = {
 };
 
 export const WHO = {
+  cook: { en: 'Cook', te: 'వంటమ్మ' },
   bhima: { en: 'Nayaka Bhimana', te: 'నాయక భీమన' }, malla: { en: 'Mouli', te: 'మౌళి' }, ramoju: { en: 'Ramoju, master sculptor', te: 'రామోజు, స్థపతి' }, soma: { en: 'Soma', te: 'సోముడు' }, akka: { en: 'Akkama', te: 'అక్కమ' }, priest: { en: 'Someshvara, temple priest', te: 'సోమేశ్వరుడు, అర్చకుడు' }, rudra: { en: 'Rudradeva', te: 'రుద్రదేవుడు' }, champ: { en: 'Kataka of Polavasa', te: 'పొలవాస కాటక' }, spy: { en: 'The runner', te: 'పారిపోతున్న కుర్రాడు' }, dancer: { en: 'Temple dancer', te: 'నర్తకి' },
   ramg: { en: 'Ramappa, master mason', te: 'రామప్ప, స్థపతి' }, ghag: { en: 'Malla Pandita, temple priest', te: 'మల్ల పండితుడు, అర్చకుడు' }, lakg: { en: 'Sammaiah, boatman', te: 'సమ్మయ్య, పుట్టి నడిపేవాడు' }, pakg: { en: 'Jagadala Mummadi', te: 'జగదాల ముమ్మడి' },
   rudrama: { en: 'Rudrama Devi', te: 'రుద్రమదేవి' }, prasad: { en: 'Prasaditya', te: 'ప్రసాదిత్యుడు' }, captain: { en: 'Captain of the north gate', te: 'ఉత్తర ద్వారం దండనాయకుడు' }, mason: { en: 'Master mason', te: 'స్థపతి' }, yadava: { en: 'Commander from Devagiri', te: 'దేవగిరి సేనాని' },

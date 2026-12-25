@@ -11,7 +11,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 export const PRESETS = {
   phone: { view: 95, people: 26, temple: 'lo', templeNear: 0, dpr: 1.5, staticShadow: 1024, liveShadow: 256, trees: 40, treeNear: 10, bushes: 40, grass: 0, grassR: 10, post: false, msaa: 0, lod: 3.5, crowd: 5, tex: 512, lamps: 2, taps: 1, aniso: 2 },
   low: { view: 125, people: 42, temple: 'lo', templeNear: 0, dpr: 1.25, staticShadow: 1536, liveShadow: 512, trees: 70, treeNear: 14, bushes: 80, grass: 700, grassR: 15, post: false, msaa: 0, lod: 4.5, crowd: 6, tex: 512, lamps: 2, taps: 4, aniso: 2 },
-  medium: { view: 165, people: 65, temple: 'lo', templeNear: 0, dpr: 1.5, staticShadow: 2048, liveShadow: 1024, trees: 100, treeNear: 24, bushes: 160, grass: 1800, grassR: 23, post: false, msaa: 0, lod: 8, crowd: 8, tex: 1024, lamps: 3, taps: 4, aniso: 4 },
+  medium: { view: 165, people: 65, temple: 'lo', templeNear: 0, dpr: 1.5, staticShadow: 2048, liveShadow: 1024, trees: 100, treeNear: 24, bushes: 160, grass: 1800, grassR: 23, post: false, msaa: 0, lod: 6.5, crowd: 8, tex: 1024, lamps: 3, taps: 4, aniso: 4 },
   high: { view: 230, people: 110, templeNear: 40, dpr: 1.75, staticShadow: 3072, liveShadow: 1024, trees: 140, treeNear: 45, bushes: 300, grass: 4200, grassR: 34, post: true, msaa: 2, lod: 13, crowd: 12, lamps: 4, taps: 4, aniso: 8 },
   ultra: { view: 330, people: 190, templeNear: 120, dpr: 2, staticShadow: 4096, liveShadow: 2048, trees: 210, treeNear: 95, bushes: 480, grass: 9500, grassR: 50, post: true, msaa: 4, lod: 26, crowd: 12, ao: true, lamps: 4, taps: 4, aniso: 8 },
 };

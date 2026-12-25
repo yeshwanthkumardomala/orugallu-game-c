@@ -1,5 +1,6 @@
 // Opponent behaviour: patrol, notice, investigate, chase, circle, strike, guard, retreat.
 import * as THREE from 'three';
+import { AREA } from '../world/areas.js';
 import { Fighter, wrap } from './fighter.js';
 
 const cloth = (turban, sash, quilt, dhoti) => ({ turban, sash, quilt, dhoti });
@@ -19,7 +20,7 @@ export const KINDS = {
 
 export class Enemy extends Fighter {
   constructor(game, kind, x, z, opts = {}) {
-    const K = KINDS[kind], M = [K.model].flat().filter(n => game.assets.gltf[n]); super(game, { ...K, model: M.length ? M[Math.random() * M.length | 0] : 'levy', ...opts }); this.ally = !!K.ally; this.canKneel = !K.ally && !K.immortal && !K.yields; this.calm = K.ally ? {} : { frown: .55 }; this.char.mood = this.calm; this.kind = kind; this.place(x, z, opts.yaw ?? 0); this.home = { x, z }; this.route = opts.route; this.ri = 0; this.ai = opts.route ? 'patrol' : 'idle'; this.wait = 1 + Math.random() * 2; this.notice = 0; this.cool = .6 + Math.random(); this.side = Math.random() < .5 ? -1 : 1; this.think = Math.random() * .3; this.canParry = false;
+    const K = KINDS[kind], M = [K.model].flat().filter(n => game.assets.gltf[n]); super(game, { ...K, model: M.length ? M[Math.random() * M.length | 0] : 'levy', ...opts }); this.ally = !!K.ally; this.canKneel = !K.ally && !K.immortal && !K.yields; this.calm = K.ally ? {} : { frown: .55 }; this.char.mood = this.calm; this.kind = kind; this.place(x, z, opts.yaw ?? 0); this.home = { x, z }; this.route = opts.route; this.ri = 0; this.ai = opts.route ? 'patrol' : 'idle'; this.wait = 1 + Math.random() * 2; this.notice = 0; this.cool = .6 + Math.random(); this.side = Math.random() < .5 ? -1 : 1; this.think = Math.random() * .3; this.canParry = false; this.climbs = AREA ? .8 : .78;
     if (opts.hunting) this.alert();
   }
 
@@ -44,12 +45,13 @@ export class Enemy extends Fighter {
 
   #walk(target, speed, dt, face) {
     // follow the grid path, straight if the way is clear
-    this.repath = (this.repath ?? 0) - dt;
-    if (this.repath <= 0 || !this.path) { this.repath = .55 + Math.random() * .3; const n = this.game.nav; this.path = n.clear(this.pos, target) ? [target] : n.path(this.pos, target) ?? [target]; }
+    this.repath = (this.repath ?? 0) - dt; this.detour = Math.max(0, (this.detour ?? 0) - dt);
+    if (this.repath <= 0 || !this.path) { this.repath = .55 + Math.random() * .3; const n = this.game.nav; this.path = !(this.detour > 0) && n.clear(this.pos, target) ? [target] : n.path(this.pos, target) ?? [target]; }
     while (this.path.length > 1 && Math.hypot(this.path[0].x - this.pos.x, this.path[0].z - this.pos.z) < .55) this.path.shift();
     const q = this.path[0]; if (!q) return 9; let dx = q.x - this.pos.x, dz = q.z - this.pos.z; const l = Math.hypot(dx, dz); if (l < .12) { this.v = 0; return l; }
     dx /= l; dz /= l; for (const e of this.game.enemies) if (e !== this && e.alive) { const ex = this.pos.x - e.pos.x, ez = this.pos.z - e.pos.z, d = Math.hypot(ex, ez); if (d < 1.3 && d > .01) { dx += ex / d * (1.3 - d) * 1.4; dz += ez / d * (1.3 - d) * 1.4; } }
-    const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n; this.v = (this.v ?? 0) + (speed - (this.v ?? 0)) * Math.min(1, dt * 6); this.game.world.physics.move(this, dx * this.v * dt, dz * this.v * dt);
+    const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n; this.v = (this.v ?? 0) + (speed - (this.v ?? 0)) * Math.min(1, dt * 6); const x0 = this.pos.x, z0 = this.pos.z; this.game.world.physics.move(this, dx * this.v * dt, dz * this.v * dt, this.climbs);
+    if (this.v > .8 && Math.hypot(this.pos.x - x0, this.pos.z - z0) < this.v * dt * .3) { this.stuck = (this.stuck ?? 0) + dt; if (this.stuck > .7) { this.stuck = 0; this.detour = 2.5; this.path = null; this.game.release(this); } } else this.stuck = 0;
     const dir = Math.atan2(dx, dz); let legs = dir, back = false; if (face !== undefined) { this.aim = this.aim + wrap(face - this.aim) * Math.min(1, dt * 9); if (Math.abs(wrap(dir - this.aim)) > 1.75) { legs = wrap(dir + Math.PI); back = true; } } this.turn(legs, 8, dt); if (face === undefined) this.aim = this.yaw; this.locomotion(this.v, back); this.footsteps(dt); return l;
   }
   #stand(dt, face) { this.v = 0; if (face !== undefined) { this.turn(face, 5, dt); } this.aim = this.yaw; this.char.play(this.fighting ? this.W.guard ?? 'guard' : 'idle', .25); this.speed = 0; }

@@ -98,6 +98,24 @@ export class Character {
     }
   }
 
+  /** a limb brought to a point in the world, the joint bending toward `pole` */
+  #limb(a, b, c, T, pole) {
+    this.#touch(a); this.#touch(b); this.#touch(c); const H = a.getWorldPosition(new THREE.Vector3()), K = b.getWorldPosition(new THREE.Vector3()), A = c.getWorldPosition(new THREE.Vector3()), l1 = H.distanceTo(K), l2 = K.distanceTo(A), to = T.clone().sub(H), d = Math.max(Math.abs(l1 - l2) + .01, Math.min(l1 + l2 - .004, to.length())); to.normalize();
+    const u = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), side = pole.clone().addScaledVector(to, -pole.dot(to)).normalize(), E = H.clone().addScaledVector(to, l1 * u).addScaledVector(side, l1 * Math.sqrt(Math.max(0, 1 - u * u))), G = H.clone().addScaledVector(to, d);
+    turnWorld(a, new THREE.Quaternion().setFromUnitVectors(K.sub(H).normalize(), E.clone().sub(H).normalize())); a.updateMatrixWorld(true); b.getWorldPosition(K); c.getWorldPosition(A); turnWorld(b, new THREE.Quaternion().setFromUnitVectors(A.sub(K).normalize(), G.sub(K).normalize())); b.updateMatrixWorld(true);
+  }
+  /** the right hand to the mouth while standing */
+  taste(w) { if (this.rag) return; const B = this.bones[this.level], R = this.root, dir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(R.quaternion).normalize(); R.updateMatrixWorld(true); const m = B.head.getWorldPosition(new THREE.Vector3()).add(dir(-.02, 0, 1).multiplyScalar(.15)); m.y -= .015; this.#limb(B.uarm_R, B.farm_R, B.hand_R, B.hand_R.getWorldPosition(new THREE.Vector3()).lerp(m, w), dir(-1, -.55, -.1)); }
+  /** both hands on a pole that passes through two points in the world */
+  grip(l, r) { if (this.rag) return; const B = this.bones[this.level], R = this.root, dir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(R.quaternion).normalize(); R.updateMatrixWorld(true); this.#limb(B.uarm_L, B.farm_L, B.hand_L, l, dir(1, -.7, -.2)); this.#limb(B.uarm_R, B.farm_R, B.hand_R, r, dir(-1, -.7, -.2)); }
+  /** cross-legged on the ground (k: 0 standing, 1 seated), the right hand between plate (h: 0) and mouth (h: 1) */
+  feast(k, h) {
+    if (this.rag) return; const B = this.bones[this.level], R = this.root, at = (x, y, z) => R.localToWorld(new THREE.Vector3(x, y, z)), dir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(R.quaternion).normalize(); R.updateMatrixWorld(true); this.#touch(B.hips); const p = B.hips.getWorldPosition(new THREE.Vector3()), feet = ['L', 'R'].map(s => B['foot_' + s].getWorldPosition(new THREE.Vector3())), seat = at(0, .15, -.02); p.lerp(seat, k); B.hips.position.copy(B.hips.parent.worldToLocal(p)); B.hips.updateMatrixWorld(true);
+    ['L', 'R'].forEach((s, i) => { const q = s === 'L' ? 1 : -1, T = feet[i].lerp(at(-.15 * q, .075, s === 'L' ? .30 : .21), k), P = dir(.1 * q + .9 * k * q, .1 * k, 1 - .55 * k); this.#limb(B['thigh_' + s], B['shin_' + s], B['foot_' + s], T, P); });
+    if (k < .3) return; const w = (k - .3) / .7, head = B.head.getWorldPosition(new THREE.Vector3()), mouth = head.add(dir(-.02, 0, 1).multiplyScalar(.15)).add(new THREE.Vector3(0, -.015, 0)), hr = B.hand_R.getWorldPosition(new THREE.Vector3()), hl = B.hand_L.getWorldPosition(new THREE.Vector3()), plate = at(-.05, .16, .36), T = plate.lerp(mouth, h); T.y += Math.sin(h * Math.PI) * .03;
+    this.#limb(B.uarm_R, B.farm_R, B.hand_R, hr.lerp(T, w), dir(-1, -.55, -.1)); this.#limb(B.uarm_L, B.farm_L, B.hand_L, hl.lerp(at(.33, .27, .20), w), dir(.9, -.3, -.5));
+  }
+
   /** hide what would block a first-person view */
   head(on) { this.pov.value = on ? 0 : 1; }
 

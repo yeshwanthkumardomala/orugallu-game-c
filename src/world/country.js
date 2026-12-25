@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { World } from './world.js';
 import { AREA } from './areas.js';
 import { WELL, pathDist } from './terrain.js';
-import { bakedStone, foliage, time } from './materials.js';
+import { bakedStone, foliage, time, wetNight } from './materials.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Ramappa's walls are rosy sandstone; Ghanpur's a paler, greyer brown
@@ -43,7 +43,7 @@ export class Country extends World {
   _block(w, h, d) { const g = new THREE.BoxGeometry(w, h, d, 2, 1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i) / w, b = p.getZ(i) / d; p.setY(i, p.getY(i) * (1 - .18 * (a * a + b * b))); } g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(p.count * 4).fill(1), 4)); return g; }
   water(color, opacity) {
     const m = new THREE.MeshStandardMaterial({ color, roughness: .08, metalness: 0, envMapIntensity: .75, transparent: opacity < 1, opacity });
-    m.onBeforeCompile = s => { s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vq;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvq = ( modelMatrix * vec4( position, 1. ) ).xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec2 vq;').replace('#include <normal_fragment_maps>', 'vec2 rp = ( vec2( sin( vq.x * 1.7 + uTime * 1.1 + sin( vq.y * .6 ) ) + sin( vq.y * 2.6 - uTime * 1.3 + vq.x ), cos( vq.y * 2.1 + uTime * .9 ) + sin( vq.x * 3.1 + uTime * 1.5 - vq.y ) ) * .020 + vec2( sin( vq.x * .31 + uTime * .4 ), cos( vq.y * .27 - uTime * .35 ) ) * .016 ) / ( 1. + length( vViewPosition ) * .055 ); normal = normalize( normal + ( viewMatrix * vec4( rp.x, 0., rp.y, 0. ) ).xyz );'); };
+    m.onBeforeCompile = s => { wetNight(s); s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vq;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvq = ( modelMatrix * vec4( position, 1. ) ).xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec2 vq;').replace('#include <normal_fragment_maps>', 'vec2 rp = ( vec2( sin( vq.x * 1.7 + uTime * 1.1 + sin( vq.y * .6 ) ) + sin( vq.y * 2.6 - uTime * 1.3 + vq.x ), cos( vq.y * 2.1 + uTime * .9 ) + sin( vq.x * 3.1 + uTime * 1.5 - vq.y ) ) * .020 + vec2( sin( vq.x * .31 + uTime * .4 ), cos( vq.y * .27 - uTime * .35 ) ) * .016 ) / ( 1. + length( vViewPosition ) * .055 ); normal = normalize( normal + ( viewMatrix * vec4( rp.x, 0., rp.y, 0. ) ).xyz );'); };
     return m;
   }
   /** the tower in the water, its rod, and the channel that fills when the rod is raised */

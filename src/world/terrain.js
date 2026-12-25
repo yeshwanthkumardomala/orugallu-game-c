@@ -103,16 +103,19 @@ export class Terrain {
 
   /** the ground in squares of 56 m: fine near buildings and roads, coarse in open country. Each square hangs a short skirt so that no gap shows between the two */
   mesh(material) {
-    const Q = 56, out = new THREE.Group(); out.name = 'ground';
+    // what covers the ground goes into a picture two metres to a point: blended between points it has no corners, as colours on triangles do
+    const Q = 56, out = new THREE.Group(), cw = Math.ceil(this.w / 2) + 30, ch = Math.ceil(this.h / 2) + 30, D = new Uint8Array(cw * ch * 4); out.name = 'ground';
     for (let z0 = this.z0; z0 < this.z0 + this.h - 1; z0 += Q) for (let x0 = this.x0; x0 < this.x0 + this.w - 1; x0 += Q) {
       const cx = x0 + Q / 2, cz = z0 + Q / 2, fine = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => core(cx + a * Q / 2, cz + b * Q / 2)) || pathDist(cx, cz) < 33 || HILLS.some(q => Math.hypot(q.x - cx, q.z - cz) < q.r + 30) || Math.hypot(cx - LAKE.x, cz - LAKE.z) < LAKE.r + 40 || !!AREA?.near(cx, cz), st = fine ? 2 : 4, n = Q / st, P = [], N = [], C = [], I = [], E = [];
-      const put = (x, z, drop) => { const v = V3.set(this.surface(x - 1, z) - this.surface(x + 1, z), 2, this.surface(x, z - 1) - this.surface(x, z + 1)).normalize(); P.push(x, this.surface(x, z) - drop, z); N.push(v.x, v.y, v.z); C.push(...this.cover(x, z)); };
+      const put = (x, z, drop) => { const v = V3.set(this.surface(x - 1, z) - this.surface(x + 1, z), 2, this.surface(x, z - 1) - this.surface(x, z + 1)).normalize(); P.push(x, this.surface(x, z) - drop, z); N.push(v.x, v.y, v.z); const c = this.cover(x, z); C.push(...c); if (!drop) { const o = (Math.round((z - this.z0) / 2) * cw + Math.round((x - this.x0) / 2)) * 4; for (let i = 0; i < 3; i++) D[o + i] = Math.max(0, Math.min(255, c[i] * 255)); D[o + 3] = 255; } };
       for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = x0 + i * st, z = z0 + j * st; put(x, z, 0); if (i < n && j < n) { if (Math.max(Math.abs(x + 1 - WELL[0]), Math.abs(z + 1 - WELL[1])) < 7) continue; const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } }
       for (let i = 0; i < n; i++) E.push([i, 0]); for (let j = 0; j < n; j++) E.push([n, j]); for (let i = n; i > 0; i--) E.push([i, n]); for (let j = n; j > 0; j--) E.push([0, j]);
       const s0 = P.length / 3; for (const [i, j] of E) put(x0 + i * st, z0 + j * st, 1.4); E.forEach(([i, j], k) => { const m = (k + 1) % E.length, a = j * (n + 1) + i, b = E[m][1] * (n + 1) + E[m][0]; I.push(a, b, s0 + k, b, s0 + m, s0 + k); });
+      if (st === 4) { const X = (x0 - this.x0) / 2, Z0 = (z0 - this.z0) / 2, at = (i, j) => ((Z0 + j) * cw + X + i) * 4; for (let j = 0; j <= 28; j++) for (let i = 0; i <= 28; i++) { if (!(i & 1 || j & 1)) continue; const o = at(i, j); if (D[o + 3] === 255) continue; const a = at(i & ~1, j & ~1), b = at(i + (i & 1), j & ~1), c = at(i & ~1, j + (j & 1)), d = at(i + (i & 1), j + (j & 1)); for (let q = 0; q < 3; q++) D[o + q] = (D[a + q] + D[b + q] + D[c + q] + D[d + q]) / 4; D[o + 3] = 254; } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
       const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.name = 'ground'; m.userData.at = [cx, cz]; out.add(m);
     }
+    { const u = material.userData.cover, t = new THREE.DataTexture(D, cw, ch); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; u.map.value = t; u.box.value.set(this.x0 - 1, this.z0 - 1, 1 / (cw * 2), 1 / (ch * 2)); }
     return out;
   }
 }

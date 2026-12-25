@@ -48,5 +48,6 @@ for a in want:
         s.e("G.view.snap(3.14);G.player.yaw=0;G.input.touch('move',0,1);0");s.run(6);s.e("G.input.touch('move',0,0);0");ok(a+' deep water stops walkers',s.e("(()=>{const p=G.player.pos,l=G.world.lakeMesh.position.y;return l-G.world.terrain.surface(p.x,p.z)<1.1})()"),s.e("[G.player.pos.z,G.player.pos.y]"))
     if a=='laknavaram':go(10,-138)
     if a=='pakhal':go(20,-84);go(30,-85.2);use(3);go(268,14);ok('forest shore reachable',path(20,-118,268,14)>0)
+    s.e("(()=>{const q=G.mission.food.list[0];G.player.place(q.sx,q.sz,0);G.enemies.forEach(e=>{e.gone=true});G.mission.food.eat(q)})();0");s.run(8)
     camp();s.run(1);left=s.e("G.mission.goals().filter(q=>q.n<q.of).map(q=>q.k+q.n+'/'+q.of).join()");ok(a+' every goal met',left=='',left);ok(a+' no errors',not s.err,s.err[:3]);s.close()
 print(f'{P} of {P+F} passed')

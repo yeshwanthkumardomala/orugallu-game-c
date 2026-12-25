@@ -82,3 +82,13 @@ Same view of the temple on the lightest setting, 480 x 270: 2,348 ms a frame bef
 `tests/speed.py` is new (10 of 10): limits on what is drawn, no rebuilding between places, and help for slow machines. Also run after the change: keep 22/22, touch 57/57, world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 25/25, reign 25/25, places 22/22, 8/8, 13/13, 13/13. Three playthroughs at skill .4 all finished, with 4, 2 and 2 defeats; two runs of the old version gave 2 and 1. The far version of the gates changed after these, and speed, checks and city were run again.
 
 Not tested: any real graphics card, laptop or phone.
+
+## Strength, food and a second outside review, 25 December 2026 (headless Chromium, software rendering)
+
+New: Mouli has 160 health (100 before), 150 breath (100) and hits 30% harder. Ten food places at home and one at each far place restore both, and for four minutes add more strength. The cooks, stalls and their places are ours. The goddess shrines hold a dressed stone as a stand-in; the real images are not known to us.
+
+A second independent reviewer found 15 faults; each was checked and mended: men stuck below raised floors, the horse key, empty shrines, faces lost in talks, a runner who surrendered by himself, a clock without meaning, neon cloth, water bright at night, unreadable tips, bodies before the camera, healing without eating, a horse's head in a roof, misplaced palm and priest, the boat pole, and untidy screens.
+
+`tests/food.py` 20/20 and `tests/flaws.py` 16/16 are new. Also run: speed 10/10 (its city limit was first exceeded, and the far gates were made lighter), keep 22/22, touch 57/57, world 21/21, fort 13/13, city 13/13, combat 24/24, physics 16/16, checks 25/25, reign 25/25, places 22/22, 8/8, 13/13, 13/13 (a meal was added to these four because eating is now a goal there). After the last tuning of the chase, two playthroughs at skill .4 finished without defeat.
+
+Not tested: real phones, laptops, controllers, sound by ear. The cooks have words but no recorded voice.

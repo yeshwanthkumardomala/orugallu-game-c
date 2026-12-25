@@ -4,23 +4,24 @@ import * as THREE from 'three';
 import { Fighter, wrap } from './fighter.js';
 import { QUEEN } from '../core/place.js';
 
+const ease = k => k * k * (3 - 2 * k);
 export class Player extends Fighter {
   constructor(game) {
-    super(game, { model: QUEEN ? 'rudrama' : 'hero', tint: QUEEN ? { quilt: 0x6a1a20, dhoti: 0xe6d8b8, sash: 0xa06a1c, shawl: 0xb8862c } : undefined, always: true, hp: 100, poise: 46, weapon: 'sword', shield: true, damage: 1 });
-    this.canParry = true; this.combo = 0; this.buffer = null; this.regen = 0; this.aid = 3; this.charge = 0; this.weapons = ['sword', 'spear', 'bow', 'fists']; this.reachOut = 1.5; this.arrows = 24; this.voice = 1; this.quietFor = 9; this.char.sheath();
+    super(game, { model: QUEEN ? 'rudrama' : 'hero', tint: QUEEN ? { quilt: 0x6a1a20, dhoti: 0xe6d8b8, sash: 0xa06a1c, shawl: 0xb8862c } : undefined, always: true, hp: 160, poise: 70, weapon: 'sword', shield: true, damage: 1.3 });
+    this.canParry = true; this.combo = 0; this.buffer = null; this.regen = 0; this.aid = 3; this.charge = 0; this.weapons = ['sword', 'spear', 'bow', 'fists']; this.reachOut = 1.5; this.arrows = 24; this.voice = 1; this.quietFor = 9; this.fed = 0; this.maxStam = this.stam = 150; this.char.sheath();
   }
   equip(w) { this.quietFor = 0; this.arm(w, w === 'sword'); for (const o of this.char.spare ?? []) o.visible = w !== 'sword'; this.drawn = 0; if (this.quiver) for (const o of this.quiver) o.visible = w === 'bow'; this.game.audio.draw(this.pos); }
 
   update(dt, input) {
-    this.common(dt); const g = this.game, free = g.control && this.alive; this.ready = g.inCombat; this.riposte = Math.max(0, (this.riposte ?? 0) - dt); this.calm = g.inCombat ? { frown: .7 } : {}; if (!(this.moodT > 0)) this.char.mood = this.calm;
-    this.regen -= dt; if (this.regen <= 0 && this.state !== 'block') this.stam = Math.min(this.maxStam, this.stam + dt * 32);
-    if (!g.inCombat && this.alive && this.lastHit > 5 && this.hp < 70) this.hp = Math.min(70, this.hp + dt * 2.2);
+    this.common(dt); this.opts.damage = this.fed > 0 ? 1.6 : 1.3; const g = this.game, free = g.control && this.alive; this.ready = g.inCombat; this.riposte = Math.max(0, (this.riposte ?? 0) - dt); this.calm = g.inCombat ? { frown: .7 } : {}; if (!(this.moodT > 0)) this.char.mood = this.calm;
+    this.regen -= dt; if (this.regen <= 0 && this.state !== 'block') this.stam = Math.min(this.maxStam, this.stam + dt * (this.fed > 0 ? 58 : 42));
+    if (!g.inCombat && this.alive && this.lastHit > 5 && this.hp < this.maxHp * .7) this.hp = Math.min(this.maxHp * .7, this.hp + dt * 3.5);
     const cam = g.view, mx = free ? input.move.x : 0, my = free ? input.move.y : 0, mag = Math.min(1, Math.hypot(mx, my)), heading = cam.yaw + Math.PI + Math.atan2(mx, my) * -1;
     const lock = cam.lock?.alive ? cam.lock : null;
     // weapon away when there is no danger, out again the moment there is
     this.quietFor = g.inCombat || lock || ['attack', 'block', 'finish', 'hit', 'stagger'].includes(this.state) ? 0 : this.quietFor + dt; const away = !!this.carrying || this.quietFor > 3.2; if (away !== !!this.char.stowed) { this.char.stow(away); g.audio.draw(this.pos); }
     if (this.horse) { if (this.state !== 'ride') { if (['hit', 'act', 'move', 'block'].includes(this.state)) this.set('ride'); else this.horse.dismount(true); } }
-    if (this.state === 'ride' && this.horse) { const L = mag > .08 ? heading : this.yaw; this.horse.ride(dt, input, free, mag, L); this.speed = 0; this.char.playLow('idle', .2); if (!(this.horse?.cut > .1)) this.char.playUp('carry', .25); this.aim = this.yaw; this.finish(dt, null); if (this.horse && this.horse.sits !== false) this.char.sit(this.horse.up); return; }
+    if (this.state === 'ride' && this.horse) { const L = mag > .08 ? heading : this.yaw; this.horse.ride(dt, input, free, mag, L); this.speed = 0; this.char.playLow('idle', .2); if (!(this.horse?.cut > .1)) this.char.playUp('carry', .25); this.aim = this.yaw; this.finish(dt, null); if (this.horse && this.horse.sits !== false) this.char.sit(this.horse.up); else if (this.horse?.hand && this.horse.up >= 1) this.char.grip(this.horse.hand(.82), this.horse.hand(.46)); return; }
     if (this.state === 'ride') this.set('move'); // set down by a journey or a fall
     if (free && input.hit('horse') && this.state === 'move') g.animals?.call();
     if (free) this.#actions(input, mag, heading, lock);
@@ -66,6 +67,9 @@ export class Player extends Fighter {
       case 'down': if (this.t > 1.75) this.set('move'); break;
       case 'finish': { const f = this.victim, m = this.char.meta[this.fclip]; if (!this.hitDone && this.t > m.hit) { this.hitDone = true; f.state = f.state === 'held' ? 'kneel' : f.state; f.iframes = 0; f.hp = Math.min(f.hp, 1); g.audio.thud(f.pos, .7); g.fx.hit(f.char.bone('chest', f.pos.clone()), this.yaw); g.hitstop(.14); g.shake(.6); g.input.rumble(1, 180); f.die(this, { kind: this.fclip }); } if (this.t > m.dur) this.set('move'); break; }
       case 'climb': { const c = this.climb, k = Math.min(1, this.t / c.d), u = Math.max(0, Math.min(1, (k - .12) / .48)), f = Math.max(0, Math.min(1, (k - .42) / .40)), e = v => v * v * (3 - 2 * v); this.pos.set(c.x + (c.tx - c.x) * e(f), c.y + (c.ty - c.y) * e(u), c.z + (c.tz - c.z) * e(f)); this.vy = 0; if (k >= 1) { this.grounded = true; this.set('move'); this.v = 0; g.audio.step(this.pos, g.surface(this.pos), 3); } break; }
+      case 'eat': { // four mouthfuls, each giving back a part of what is missing
+        const T = this.t, u = (T - .9) / 1.45, i = Math.floor(u), f = u - i; this.quietFor = 9; this.bite = i >= 0 && i < 4 ? Math.max(0, Math.sin(Math.min(1, f / .8) * Math.PI)) ** 1.3 : 0; this.seat = Math.min(1, T / .7, Math.max(0, (this.actFor - T) / .6)); this.char.play('idle', .3); this.char.mood = { open: this.bite > .75 ? .55 : f > .6 && Math.sin(T * 17) > 0 ? .16 : 0 };
+        if (i > this.bites - 1 && i < 4 && f > .4) { this.bites = i + 1; this.hp = Math.min(this.maxHp, this.hp + this.missing / 4); this.stam = this.maxStam; g.audio.step(this.pos, 'soil', .5); } if (T > this.actFor) { this.fed = 240; this.hp = this.maxHp; this.char.mood = {}; this.set('move'); const q = this.actEnd; this.actEnd = null; q?.(); } break; }
       case 'act': if (this.t > this.actFor) { this.set('move'); const f = this.actEnd; this.actEnd = null; f?.(); } break;
       case 'air': { g.world.physics.move(this, Math.sin(this.dir) * this.v * dt, Math.cos(this.dir) * this.v * dt, .12); if (this.grounded && this.t > .15) { this.set('move'); this.char.play('land', .06, { restart: true, speed: 1.6 }); g.audio.step(this.pos, g.surface(this.pos), 5); } break; }
       default:
@@ -74,14 +78,18 @@ export class Player extends Fighter {
     if (this.carrying) this.#haul(dt);
     if (this.trail) g.fx.trail(this, this.state === 'attack' && this.t > this.atk.hit - .15 && this.t < this.atk.hit + .1);
     this.finish(dt, lock && this.state === 'move' ? lock.char.root.position.clone().setY(lock.pos.y + 1.6) : null);
+    if (this.state !== 'act') this.herb = false; const lift = this.herb ? Math.max(0, Math.min(1, this.t / .4, (1.25 - this.t) / .35)) : 0; if (this.state === 'eat') this.char.feast(ease(this.seat), ease(this.bite)); else if (lift) { this.char.taste(ease(lift)); this.char.mood = { open: lift > .9 ? .4 : 0 }; } this.#morsel(lift);
   }
+  /** sit down to a meal: what is missing comes back with each mouthful */
+  eat(s, end) { this.char.stow(true); this.quietFor = 9; this.set('eat'); this.v = 0; this.actFor = 7.4; this.actEnd = end; this.bites = 0; this.bite = 0; this.seat = 0; this.missing = this.maxHp - this.hp; this.dishKind = s.dish; }
+  #morsel(lift) { const on = lift > .15 && this.t < .75 || this.state === 'eat' && this.bite > .12 && (this.t - .9) / 1.45 % 1 < .45; if (!on) { if (this.ball) this.ball.visible = false; return; } if (!this.ball) { this.ball = new THREE.Mesh(new THREE.SphereGeometry(.020, 8, 6), new THREE.MeshStandardMaterial({ color: 0xeee2c0, roughness: .9 })); this.game.world.scene.add(this.ball); } this.ball.visible = true; this.ball.material.color.set(lift ? 0x4d8a2a : 0xeee2c0); this.char.bone('fing1_R', this.ball.position); this.ball.position.y -= .03; }
 
   #actions(input, mag, heading, lock) {
     const g = this.game, s = this.state;
     if (this.carrying) { // both hands are full: put it down, throw it, or let it go
       if (s === 'move' && (input.hit('light') || input.hit('throw'))) this.hurl(); else if (input.hit('dodge') || input.hit('swap') || input.hit('heavy') && s === 'move') this.letGo(); return;
     }
-    if (input.hit('aid') && this.aid > 0 && this.hp < this.maxHp && s === 'move') { this.aid--; this.act('pickup', 1.0, () => { this.hp = Math.min(this.maxHp, this.hp + (g.skills.has('herbs') ? 75 : 45)); g.audio.heal(); }); return; }
+    if (input.hit('aid') && this.aid > 0 && this.hp < this.maxHp && s === 'move') { this.aid--; this.herb = true; this.act('idle', 1.25, () => { this.hp = Math.min(this.maxHp, this.hp + (g.skills.has('herbs') ? 125 : 75)); g.audio.heal(); }); return; }
     if (input.hit('swap') && s === 'move' && this.weapons.length > 1) { this.equip(this.weapons[(this.weapons.indexOf(this.weapon) + 1) % this.weapons.length]); g.ui.weapon(this.weapon); }
     if (input.hit('dodge')) { if (s === 'attack') this.buffer = 'dodge'; else if (s === 'move' || s === 'block') this.dodge(mag ? heading : this.aim + Math.PI, mag > 0); return; }
     if (input.hit('lamp')) this.lantern(!this.lamp);

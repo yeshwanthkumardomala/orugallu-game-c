@@ -164,7 +164,7 @@ export class World {
     if (!AREA) for (const [x, z, s] of [[-52, 34, .6], [48, -52, .62], [44, 34, .55], [-50, -58, .58], [-92, 24, .6], [-150, 9, .5], [-112, -22, .55], [-182, -26, .6], [-196, 22, .55], [-226, -34, .6], [-222, 48, .58], [-134, 58, .62], [92, 24, .6], [30, 92, .62], [-28, -96, .6]]) add(x + O.x, z + O.z, 0, s);
     if (!AREA) {
     for (const [x, z, s] of [[-33, -27, .62], [32, 14, .58], [-36, 57, .6], [34, 56, .55], [-47, 46, .62], [-78, 48, .7], [-76, 26, .66], [-53, 24, .6], [27, 82, .62], [-26, 78, .62], [-22, 68, .55]]) add(x, z, 0, s);
-    for (const [x, z] of [[-45, 58], [-47, 62], [9, 70], [-6, 88], [8, 92], [36, -20], [-36, -8], [36, 30], [-70, 60], [-80, 38], [-56, -4], [-44, -20]]) add(x, z, 1 + (r() * 3 | 0), .9 + r() * .25);
+    for (const [x, z] of [[-45, 58], [-47, 62], [9, 70], [-6, 88], [16, 86], [36, -20], [-36, -8], [36, 30], [-70, 60], [-80, 38], [-56, -4], [-44, -20]]) add(x, z, 1 + (r() * 3 | 0), .9 + r() * .25);
     }
     if (!AREA) for (const q of HILLS) for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = q.r * (.4 + r() * .75), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (pathDist(x, z) > 4.5 && ok(x, z, 5) && list.filter(o => Math.hypot(o.x - q.x, o.z - q.z) < q.r * 1.2).length < 15) add(x, z, i % 5 === 0 ? 1 + (r() * 3 | 0) : 0, i % 5 === 0 ? .9 : .34 + r() * .22); }
     const taken = AREA ? (x, z) => pathDist(x, z) < 4.5 || AREA.wet(x, z, 2) || AREA.built(x, z, 4) || t.slope(x, z) > .75 || fbm(x * .03, z * .03 + 50) < AREA.open : (x, z) => VILLAGE.some(v => Math.hypot(x - v[1], z - v[2]) < 10) || (inCity(x, z) ? built(x, z) || pathDist(x, z) < 6 : Math.abs(x) < 47 && z > -40 && z < 70 || pathDist(x, z) < 5 || Math.hypot(x + 64, z - 40) < 17 || Math.hypot(x + 59, z - 58) < 15 || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4 || Math.hypot(x - BHADRA.x, z - BHADRA.z) < 17 || Math.hypot(x - SIDDHA.x, z - SIDDHA.z) < 12 || Math.hypot(x - MATTE.x, z - MATTE.z) < 24 || HILLS.some(q => Math.hypot(x - q.x, z - q.z) < q.r * .42) || t.slope(x, z) > .75 || fbm(x * .03, z * .03 + 50) < .36), atCamp = (x, z, d) => CAMPS.some(c => Math.hypot(x - c.x, z - c.z) < d);
@@ -222,6 +222,11 @@ export class World {
     this.grass = [0, 1].map(k => { const m = new THREE.InstancedMesh(this.cards([.02, .505 + k * .25, .98, .748 + k * .25], 1.15, .5, -.03), this._grassMat ??= foliage(T.plants, { sway: .10, tint: 0xf4e0a4, alphaTest: .35, trans: .9, gain: 1.7 }), n); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; this.scene.add(m); return m; });
     this.grassAt = { x: 1e9, z: 0 };
     const nx = Math.ceil(BOUNDS.x1 - BOUNDS.x0), nz = Math.ceil(BOUNDS.z1 - BOUNDS.z0), G = this.bare = new Uint8Array(nx * nz); this.bareW = nx; for (const b of this.physics.boxes) { if (b.y1 < .3) continue; for (let i = Math.max(0, Math.floor(b.x - b.hx - .3 - BOUNDS.x0)); i <= Math.min(nx - 1, b.x + b.hx + .3 - BOUNDS.x0); i++) for (let j = Math.max(0, Math.floor(b.z - b.hz - .3 - BOUNDS.z0)); j <= Math.min(nz - 1, b.z + b.hz + .3 - BOUNDS.z0); j++) G[j * nx + i] = 1; }
+  }
+  /** no bush or grass where something new has been set down */
+  clear(x, z, r) {
+    for (let i = Math.floor(x - r - BOUNDS.x0); i <= x + r - BOUNDS.x0; i++) for (let j = Math.floor(z - r - BOUNDS.z0); j <= z + r - BOUNDS.z0; j++) if (this.bare) this.bare[j * this.bareW + i] = 1;
+    const m = new THREE.Matrix4(), e = m.elements; for (const im of this.statics) { if (!im.isInstancedMesh || im.material !== this.plantMat) continue; let hit = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (Math.hypot(e[12] - x, e[14] - z) < r + .8) { m.makeScale(0, 0, 0); im.setMatrixAt(k, m); hit = true; } } if (hit) im.instanceMatrix.needsUpdate = true; }
   }
   _growGrass(c) {
     if (!this.grass || Math.hypot(c.x - this.grassAt.x, c.z - this.grassAt.z) < 4) return;

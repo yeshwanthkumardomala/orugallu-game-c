@@ -134,17 +134,21 @@ export function foliage(map, { alphaTest = .45, sway = .06, tint = 0xffffff, tra
   return m;
 }
 
+/** water mirrors a daytime sky picture, so the mirror is dimmed as night falls */
+export function wetNight(s) { s.uniforms.uNightM = LIGHT.night; s.uniforms.uDuskM = LIGHT.tint; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNightM; uniform vec3 uDuskM;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#ifdef USE_ENVMAP\n radiance *= mix( vec3( .9 ), vec3( .045, .065, .11 ), uNightM ); iblIrradiance *= mix( 1., .12, uNightM );\n#endif'); }
+
 /* The ground reads six pictures a point where it once read twenty-eight. The large patches (broken edges, stony places) come from one wide read, and the
    small variation that hides the repeat comes from another. */
 export function ground(T) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true });
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), cover = m.userData.cover = { map: { value: null }, box: { value: new THREE.Vector4() } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { a: { value: T.red_dirt_mud_01_d }, an: { value: T.red_dirt_mud_01_n }, b: { value: T.red_laterite_soil_stones_d }, bn: { value: T.red_laterite_soil_stones_n }, h: { value: T.withered_grass_d } });
+    Object.assign(s.uniforms, { cov: cover.map, covB: cover.box, a: { value: T.red_dirt_mud_01_d }, an: { value: T.red_dirt_mud_01_n }, b: { value: T.red_laterite_soil_stones_d }, bn: { value: T.red_laterite_soil_stones_n }, h: { value: T.withered_grass_d } });
     s.vertexShader = WORLD_VERT(s.vertexShader);
-    s.fragmentShader = MATTE(s.fragmentShader).replace('#include <common>', '#include <common>\nuniform sampler2D a, an, b, bn, h; varying vec3 vWP, vWN; vec3 gN;')
+    s.fragmentShader = MATTE(s.fragmentShader).replace('#include <common>', '#include <common>\nuniform sampler2D a, an, b, bn, h, cov; uniform vec4 covB; varying vec3 vWP, vWN; vec3 gN;')
       .replace('#include <color_fragment>', /* glsl */`
-        vec2 p = vWP.xz; vec3 w = vColor.rgb; /* r trodden path, g grass, b leaf litter */
+        vec2 p = vWP.xz;
         vec3 A = texture2D( a, p * .31 ).rgb, S = texture2D( b, p * .36 ).rgb, H = texture2D( h, p * .30 ).rgb, W = texture2D( a, p * .0123 ).rgb, V = texture2D( a, p.yx * .057 + .31 ).rgb;
+        vec3 w = texture2D( cov, ( p - covB.xy + ( vec2( V.g, A.g ) - .099 ) * 16. ) * covB.zw ).rgb; /* r trodden path, g grass, b leaf litter */
         float n = V.g, big = W.g * 2.2, mid = mix( W.g, V.g, .45 ) * 1.02, gr = smoothstep( .35, .65, w.g + ( n - .3 ) * .8 ), v = V.g / .099 * .5 + .5, far = length( vWP - cameraPosition );
         vec3 dirt = A * .30 * v, stones = mix( vec3( .21 ), S * .15 * v, .5 ), rocks = S * vec3( 1.7, 2., 1.9 ) * .55 * v, grass = H * vec3( .62, .82, .50 ) * .95 * v, litter = H * vec3( .30, .26, .15 ) * v;
         float yard = ${AREA ? '0. * ' : ''}step( abs( p.x ), 39.5 ) * step( -33.5, p.y ) * step( p.y, 61.5 );
